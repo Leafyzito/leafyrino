@@ -502,17 +502,20 @@ void EmoteElement::addToContainer(MessageLayoutContainer &container,
                 container.breakLine();
             }
 
-            // fixed height for every provider, width follows the emote's
-            // aspect ratio and is shrunk (never stretched) to fit the line
-            constexpr qreal gigantifiedLogicalHeight = 112;
+            // same height for every provider (a multiple of a normal 28px
+            // emote), width follows the emote's aspect ratio and is shrunk
+            // (never stretched) to fit the line
+            constexpr qreal normalEmoteLogicalHeight = 28;
+            const qreal height =
+                normalEmoteLogicalHeight * container.getEmoteScale() *
+                getSettings()->emoteScale.getValue() *
+                getSettings()->gigantifiedEmoteScale.getValue();
             const auto imageSize = image->size();
             const qreal aspectRatio =
                 imageSize.width() > 0 && imageSize.height() > 0
                     ? imageSize.width() / imageSize.height()
                     : 1.0;
-            auto size = QSizeF(
-                gigantifiedLogicalHeight * container.getScale() * aspectRatio,
-                gigantifiedLogicalHeight * container.getScale());
+            auto size = QSizeF(height * aspectRatio, height);
             const auto maxWidth =
                 std::max<qreal>(1.0, container.remainingWidth());
             if (size.width() > maxWidth)

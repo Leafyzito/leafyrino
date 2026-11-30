@@ -689,6 +689,7 @@ public:
     ChatterinoSetting<QStringList> disabledEmoteModifiers = {
         "/emotes/disabledModifiers", {}};
     FloatSetting emoteScale = {"/emotes/scale", 1.f};
+    FloatSetting gigantifiedEmoteScale = {"/emotes/gigantifiedScale", 4.F};
     EnumStringSetting<EmoteTooltipScale> emoteTooltipScale = {
         "/emotes/tooltipScale",
         EmoteTooltipScale::Medium,

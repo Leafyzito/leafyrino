@@ -36,6 +36,8 @@
 #include <QPalette>
 #include <QSignalBlocker>
 
+#include <algorithm>
+
 namespace {
 
 using namespace chatterino;
@@ -664,6 +666,31 @@ void GeneralPage::initLayout(GeneralPageView &layout)
         [](auto args) {
             return fuzzyToFloat(args.value, 1.f);
         });
+
+    SettingWidget::checkbox("Show Gigantify emotes in chat",
+                            s.enableGigantifyEmotes)
+        ->setTooltip(
+            "Show Twitch's Gigantify reward and enlarge its selected emote in "
+            "chat. The /gigantify command still works when this is off.")
+        ->addTo(layout);
+
+    SettingWidget::checkbox("Show FFZ giant emotes (FFZ:GE) in chat",
+                            s.enableFfzGiantEmotes)
+        ->setTooltip("Enlarge the last emote of channel point redemptions "
+                     "whose reward has FFZ:GE in its title or prompt, like "
+                     "FrankerFaceZ does.")
+        ->addTo(layout);
+
+    layout.addDropdown<float>(
+        "Giant emote size", {"1x", "2x", "3x", "4x"}, s.gigantifiedEmoteScale,
+        [](auto val) {
+            return QString::number(val) + "x";
+        },
+        [](auto args) {
+            return std::clamp(fuzzyToFloat(args.value, 4.F), 1.F, 4.F);
+        },
+        true,
+        "Size of Gigantify and FFZ:GE emotes compared to a regular emote.");
 
     SettingWidget::checkbox("Remove spaces between emotes",
                             s.removeSpacesBetweenEmotes)
