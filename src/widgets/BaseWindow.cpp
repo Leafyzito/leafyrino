@@ -263,13 +263,6 @@ BaseWindow::BaseWindow(FlagsEnum<Flags> _flags, QWidget *parent)
 
     this->resize(300, 150);
 
-#ifdef USEWINSDK
-    this->useNextBounds_.setSingleShot(true);
-    QObject::connect(&this->useNextBounds_, &QTimer::timeout, this, [this]() {
-        this->currentBounds_ = this->geometry();
-    });
-#endif
-
     this->themeChangedEvent();
 
     if (this->flags_.has(UseSettingsStylesheet))
@@ -308,7 +301,7 @@ QRect BaseWindow::getBounds() const
 #ifdef USEWINSDK
     return this->currentBounds_;
 #else
-    return this->geometry();
+    return this->normalGeometry();
 #endif
 }
 
@@ -790,6 +783,7 @@ void BaseWindow::resizeEvent(QResizeEvent *)
 #ifdef USEWINSDK
     this->calcButtonsSizes();
     this->updateRealSize();
+    this->updateCurrentBounds();
 #endif
 }
 
@@ -800,6 +794,10 @@ void BaseWindow::moveEvent(QMoveEvent *event)
     {
         getApp()->getWindows()->queueSave();
     }
+#endif
+
+#ifdef USEWINSDK
+    this->updateCurrentBounds();
 #endif
 
     BaseWidget::moveEvent(event);
@@ -864,11 +862,6 @@ bool BaseWindow::nativeEvent(const QByteArray &eventType, void *message,
 
         case WM_SIZE:
             returnValue = this->handleSIZE(msg);
-            break;
-
-        case WM_MOVE:
-            returnValue = this->handleMOVE(msg);
-            *result = 0;
             break;
 
         case WM_NCHITTEST:
@@ -1202,16 +1195,6 @@ bool BaseWindow::handleSIZE(MSG *msg)
         }
         else if (this->hasCustomWindowFrame())
         {
-            this->isNotMinimizedOrMaximized_ = msg->wParam == SIZE_RESTORED;
-
-            if (this->isNotMinimizedOrMaximized_)
-            {
-                postToThread([this] {
-                    this->currentBounds_ = this->geometry();
-                });
-            }
-            this->useNextBounds_.stop();
-
             if (msg->wParam == SIZE_MINIMIZED && this->ui_.titlebarButtons)
             {
                 this->ui_.titlebarButtons->leave();
@@ -1228,17 +1211,6 @@ bool BaseWindow::handleSIZE(MSG *msg)
 #else
     return false;
 #endif
-}
-
-bool BaseWindow::handleMOVE(MSG *msg)
-{
-#ifdef USEWINSDK
-    if (this->isNotMinimizedOrMaximized_)
-    {
-        this->useNextBounds_.start(10);
-    }
-#endif
-    return false;
 }
 
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
@@ -1430,6 +1402,16 @@ bool BaseWindow::handleNCHITTEST(MSG *msg, long *result)
 }
 
 #ifdef USEWINSDK
+void BaseWindow::updateCurrentBounds()
+{
+    // Qt reports a native maximize after the resize, so ask Windows.
+    auto hwnd = this->safeHWND();
+    if (hwnd && !::IsIconic(*hwnd) && !::IsZoomed(*hwnd))
+    {
+        this->currentBounds_ = this->geometry();
+    }
+}
+
 std::optional<HWND> BaseWindow::safeHWND() const
 {
     if (!this->testAttribute(Qt::WA_WState_Created))

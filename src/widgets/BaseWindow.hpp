@@ -161,7 +161,6 @@ private:
 
     bool handleSHOWWINDOW(MSG *msg);
     bool handleSIZE(MSG *msg);
-    bool handleMOVE(MSG *msg);
 #if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
     bool handleNCCALCSIZE(MSG *msg, qintptr *result);
     bool handleNCHITTEST(MSG *msg, qintptr *result);
@@ -193,6 +192,7 @@ private:
 
 #ifdef USEWINSDK
     void updateRealSize();
+    void updateCurrentBounds();
 
     std::optional<HWND> safeHWND() const;
 
@@ -201,8 +201,6 @@ private:
 
     QRect initalBounds_;
     QRect currentBounds_;
-    QTimer useNextBounds_;
-    bool isNotMinimizedOrMaximized_{};
     bool lastEventWasNcMouseMove_ = false;
 
     QRect realBounds_;
