@@ -91,6 +91,7 @@ private:
     int draftDurationSeconds_ = 120;
     int bettingWagerAmount_ = 0;
     bool createInFlight_ = false;
+    QString createError_;
     bool modBettingView_ = false;
     int mainScrollValue_ = 0;
     int outcomesScrollValue_ = 0;

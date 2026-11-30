@@ -867,6 +867,10 @@ void PredictionDialog::setPrediction(
             prediction->outcomes.size();
 
     this->currentPrediction_ = prediction;
+    if (hasOpenPrediction(this->currentPrediction_))
+    {
+        this->createError_.clear();
+    }
     this->syncBettingOutcomeSelection();
 
     if (canUpdateInPlace && this->activeWidget_ != nullptr &&
@@ -2008,6 +2012,17 @@ void PredictionDialog::buildCreateUI()
         bottomLayout->addLayout(durationRow);
     }
 
+    if (!this->createError_.isEmpty())
+    {
+        auto *errorLabel = new QLabel(this->createError_, bottomBar);
+        errorLabel->setObjectName("PredictionCreateErrorLabel");
+        errorLabel->setFont(uiFont);
+        errorLabel->setWordWrap(true);
+        errorLabel->setAlignment(Qt::AlignCenter);
+        errorLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
+        bottomLayout->addWidget(errorLabel);
+    }
+
     {
         auto *actions = new QHBoxLayout();
         actions->setSpacing(rowSpacing);
@@ -2148,10 +2163,18 @@ void PredictionDialog::fetchPredictionTemplates(
 
 void PredictionDialog::startPrediction()
 {
+    auto fail = [this](const QString &message) {
+        this->channel_->addSystemMessage(message);
+        this->createError_ = message;
+        this->updateUI();
+    };
+
+    this->createError_.clear();
+
     const auto title = this->draftTitle_.trimmed();
     if (title.isEmpty())
     {
-        this->channel_->addSystemMessage("Prediction title cannot be empty.");
+        fail("Prediction title cannot be empty.");
         return;
     }
 
@@ -2170,21 +2193,18 @@ void PredictionDialog::startPrediction()
 
     if (choices.size() < MIN_OUTCOMES)
     {
-        this->channel_->addSystemMessage(
-            "Please provide at least two prediction options.");
+        fail("Please provide at least two prediction options.");
         return;
     }
     if (choices.size() > MAX_OUTCOMES)
     {
-        this->channel_->addSystemMessage(
-            QString("Predictions can have at most %1 options.")
-                .arg(MAX_OUTCOMES));
+        fail(QString("Predictions can have at most %1 options.")
+                 .arg(MAX_OUTCOMES));
         return;
     }
     if (deduplicatedChoices.size() != choices.size())
     {
-        this->channel_->addSystemMessage(
-            "Prediction options must be different from each other.");
+        fail("Prediction options must be different from each other.");
         return;
     }
 
@@ -2193,10 +2213,9 @@ void PredictionDialog::startPrediction()
         this->channel_->roomId(), this->channel_->getName(), &authError);
     if (!auth.hasToken())
     {
-        this->channel_->addSystemMessage(
-            authError.isEmpty()
-                ? moltorinoAuthRequiredMessage("creating predictions")
-                : authError);
+        fail(authError.isEmpty()
+                 ? moltorinoAuthRequiredMessage("creating predictions")
+                 : authError);
         return;
     }
 
@@ -2226,9 +2245,10 @@ void PredictionDialog::startPrediction()
             }
 
             self->createInFlight_ = false;
-            self->channel_->addSystemMessage(
-                "Failed to create prediction: " +
-                normalizePredictionCreateError(error));
+            const auto message = "Failed to create prediction: " +
+                                 normalizePredictionCreateError(error);
+            self->channel_->addSystemMessage(message);
+            self->createError_ = message;
             self->updateUI();
         });
 }
@@ -4179,6 +4199,9 @@ void PredictionDialog::refreshStyle()
             }
             QLabel#PredictionCountdown {
                 color: %6;
+            }
+            QLabel#PredictionCreateErrorLabel {
+                color: %21;
             }
             QLabel#PredictionBetDetailLabel {
                 color: %6;
