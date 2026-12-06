@@ -268,7 +268,7 @@ void Application::initialize(Settings &settings, const Paths &paths)
 
     // Show changelog (disabled, a popup after every nightly is too much)
     // const auto currentBuild = Version::instance().buildNumber();
-    // if (!this->args_.isFramelessEmbed && currentBuild > 0)
+    // if (!this->args_.isAnyEmbed() && currentBuild > 0)
     // {
     //     const auto lastSeenBuild = getSettings()->lastSeenBuild.getValue();
     //     if (lastSeenBuild > 0 && lastSeenBuild < currentBuild)
@@ -320,7 +320,7 @@ void Application::initialize(Settings &settings, const Paths &paths)
 #endif
 
 #ifndef Q_OS_WIN
-    if (!this->args_.isFramelessEmbed && this->args_.crashRecovery)
+    if (!this->args_.isAnyEmbed() && this->args_.crashRecovery)
     {
         if (auto *selected =
                 this->windows->getMainWindow().getNotebook().getSelectedPage())
@@ -342,7 +342,7 @@ void Application::initialize(Settings &settings, const Paths &paths)
     }
 #endif
 
-    if (!this->args_.isFramelessEmbed)
+    if (!this->args_.isAnyEmbed())
     {
         this->initNm(this->modes_, paths);
     }
@@ -435,7 +435,7 @@ int Application::run()
 {
     this->connect();
 
-    if (!this->args_.isFramelessEmbed)
+    if (!this->args_.isAnyEmbed())
     {
         this->windows->getMainWindow().show();
     }

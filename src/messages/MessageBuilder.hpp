@@ -54,20 +54,13 @@ namespace linkparser {
 struct Parsed;
 }
 
-struct SystemMessageTag {
-};
-struct TimeoutMessageTag {
-};
-struct LiveUpdatesUpdateEmoteMessageTag {
-};
-struct LiveUpdatesRemoveEmoteMessageTag {
-};
-struct LiveUpdatesAddEmoteMessageTag {
-};
-struct LiveUpdatesUpdateEmoteSetMessageTag {
-};
-struct ImageUploaderResultTag {
-};
+struct SystemMessageTag {};
+struct TimeoutMessageTag {};
+struct LiveUpdatesUpdateEmoteMessageTag {};
+struct LiveUpdatesRemoveEmoteMessageTag {};
+struct LiveUpdatesAddEmoteMessageTag {};
+struct LiveUpdatesUpdateEmoteSetMessageTag {};
+struct ImageUploaderResultTag {};
 
 const SystemMessageTag systemMessage{};
 const TimeoutMessageTag timeoutMessage{};

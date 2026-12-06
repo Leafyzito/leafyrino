@@ -28,8 +28,8 @@ namespace chatterino::lua::api {
  */
 class HTTPRequest : public std::enable_shared_from_this<HTTPRequest>
 {
-    struct ConstructorAccessTag {
-    };
+    // This type is private to prevent the accidental construction of HTTPRequest without a shared pointer
+    struct ConstructorAccessTag {};
 
 public:
     HTTPRequest(HTTPRequest::ConstructorAccessTag, NetworkRequest req);
@@ -45,6 +45,9 @@ private:
     static void createUserType(sol::table &c2);
     friend class chatterino::PluginController;
 
+    // This is the key in the registry the private table it held at (if it exists)
+    // This might be a null QString if the request has already been executed or
+    // the table wasn't created yet.
     int timeout_ = 10'000;
     bool done = false;
 

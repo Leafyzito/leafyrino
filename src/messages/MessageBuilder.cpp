@@ -801,8 +801,7 @@ struct TokenizedGif {
 struct TokenizedEmoji {
     EmotePtr emote;
 };
-struct TokenizedBreak {
-};
+struct TokenizedBreak {};
 
 /// Tokenizes `text` into words and special Twitch items (emotes).
 ///

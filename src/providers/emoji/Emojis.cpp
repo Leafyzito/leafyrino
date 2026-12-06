@@ -272,7 +272,7 @@ void Emojis::loadEmojiSet()
                     {"Google",
                      "https://pajbot.com/static/emoji-v2/img/google/64/"},
 
-                };
+            };
 
             if (!emoji->capabilities.has(setCapability))
             {

@@ -31,7 +31,7 @@ QStringList getXDGBaseDirectories(XDGDirectoryType directory)
                     {"/usr/local/share/", "/usr/share/"},
                 },
             },
-        };
+    };
 
     QStringList paths;
 
@@ -69,7 +69,7 @@ QStringList getXDGUserDirectories(XDGDirectoryType directory)
                     combinePath(QDir::homePath(), ".local/share/"),
                 },
             },
-        };
+    };
 
     const auto &[userEnvVar, userDefaultValue] = userDirectories.at(directory);
     return {
