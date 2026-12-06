@@ -205,6 +205,7 @@ public:
         int predictionWindowSeconds = 0;
         QDateTime createdAt;
         std::optional<QDateTime> lockedAt;
+        std::optional<QDateTime> endedAt;
         QString winningOutcomeId;
         QString createdByName;
         QString lockedByName;

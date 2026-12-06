@@ -501,7 +501,7 @@ TEST(TwitchChannel, PredictionPubSubUpdateSetsActivePrediction)
     EXPECT_EQ(signalCount, 1);
 }
 
-TEST(TwitchChannel, PredictionCanceledClearsActivePrediction)
+TEST(TwitchChannel, PredictionCanceledWithoutEventClearsActivePrediction)
 {
     MockApplication app;
     TwitchChannel channel("pajlada");
@@ -518,6 +518,98 @@ TEST(TwitchChannel, PredictionCanceledClearsActivePrediction)
     });
 
     EXPECT_FALSE((*channel.accessPrediction()).has_value());
+}
+
+TEST(TwitchChannel, PredictionCanceledKeepsPrediction)
+{
+    MockApplication app;
+    TwitchChannel channel("pajlada");
+
+    TwitchChannel::PredictionEvent active;
+    active.id = "prediction-1";
+    active.title = "Will it work?";
+    active.status = "ACTIVE";
+    active.selfOutcomeId = "outcome-1";
+    active.selfPoints = 250;
+    channel.setActivePrediction(active);
+
+    channel.handlePredictionUpdate(QJsonObject{
+        {"type", "event-updated"},
+        {"data",
+         QJsonObject{
+             {"event",
+              QJsonObject{
+                  {"id", "prediction-1"},
+                  {"title", "Will it work?"},
+                  {"status", "CANCELED"},
+                  {"ended_by", QJsonObject{{"display_name", "Moderator"}}},
+                  {"outcomes",
+                   QJsonArray{
+                       QJsonObject{{"id", "outcome-1"},
+                                   {"title", "Yes"},
+                                   {"total_points", 400},
+                                   {"total_users", 4}},
+                       QJsonObject{{"id", "outcome-2"},
+                                   {"title", "No"},
+                                   {"total_points", 100},
+                                   {"total_users", 1}},
+                   }},
+              }},
+         }},
+    });
+
+    const auto prediction = *channel.accessPrediction();
+    ASSERT_TRUE(prediction.has_value());
+    EXPECT_EQ(prediction->status, "CANCELED");
+    EXPECT_EQ(prediction->endedByName, "Moderator");
+    ASSERT_EQ(prediction->outcomes.size(), 2);
+    // The refunded bet stays known.
+    EXPECT_EQ(prediction->selfOutcomeId, "outcome-1");
+    EXPECT_EQ(prediction->selfPoints, 250);
+}
+
+TEST(TwitchChannel, PredictionResolvedKeepsEndInfo)
+{
+    MockApplication app;
+    TwitchChannel channel("pajlada");
+
+    channel.handlePredictionUpdate(QJsonObject{
+        {"type", "event-updated"},
+        {"data",
+         QJsonObject{
+             {"event",
+              QJsonObject{
+                  {"id", "prediction-1"},
+                  {"title", "Will it work?"},
+                  {"status", "RESOLVED"},
+                  {"winning_outcome_id", "outcome-2"},
+                  {"ended_at", "2026-03-08T12:05:00.574578717Z"},
+                  {"ended_by", QJsonObject{{"display_name", "Moderator"}}},
+                  {"outcomes",
+                   QJsonArray{
+                       QJsonObject{{"id", "outcome-1"},
+                                   {"title", "Yes"},
+                                   {"total_points", 400},
+                                   {"total_users", 4}},
+                       QJsonObject{{"id", "outcome-2"},
+                                   {"title", "No"},
+                                   {"total_points", 100},
+                                   {"total_users", 1}},
+                   }},
+              }},
+         }},
+    });
+
+    const auto prediction = *channel.accessPrediction();
+    ASSERT_TRUE(prediction.has_value());
+    EXPECT_EQ(prediction->status, "RESOLVED");
+    EXPECT_EQ(prediction->winningOutcomeId, "outcome-2");
+    EXPECT_EQ(prediction->endedByName, "Moderator");
+    ASSERT_TRUE(prediction->endedAt.has_value());
+    ASSERT_TRUE(prediction->endedAt->isValid());
+    EXPECT_EQ(prediction->endedAt->toSecsSinceEpoch(),
+              QDateTime::fromString("2026-03-08T12:05:00Z", Qt::ISODate)
+                  .toSecsSinceEpoch());
 }
 
 TEST(TwitchChannel, PollPubSubCreateSetsCreatedByName)

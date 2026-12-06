@@ -52,6 +52,7 @@ private:
     void buildCreateUI();
     void buildManageUI();
     void buildBettingUI();
+    void buildResultBar();
     void updateUI();
     void updateInPlace();
     void updateManageOutcomeSelection();
@@ -61,7 +62,12 @@ private:
     void refreshHeader();
     void refreshStyle();
     void ensureCreateDraft();
+    void loadCreateDraft(const QString &title, const QStringList &outcomes,
+                         int durationSeconds);
     void startPrediction();
+    bool showsResult() const;
+    bool showsCreateForm() const;
+    void openCreateForm();
     bool isBroadcasterView() const;
     void syncBettingOutcomeSelection();
     bool populatePredictionTemplates(PredictionTemplatePicker *picker);
@@ -88,6 +94,8 @@ private:
     QStringList draftOutcomes_;
     QString selectedBettingOutcomeId_;
     QString selectedManageOutcomeId_;
+    // Ended prediction whose result a mod left for the create form.
+    QString dismissedResultId_;
     int draftDurationSeconds_ = 120;
     int bettingWagerAmount_ = 0;
     bool createInFlight_ = false;

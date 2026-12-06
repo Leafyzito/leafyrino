@@ -633,6 +633,11 @@ void PredictionBanner::updateLayout()
                         .arg(leadPct));
             }
         }
+        else if (prediction.status == "CANCELED")
+        {
+            this->leftOutcomeLabel_->setText(
+                "<span style=\"color:#999;\">Points refunded</span>");
+        }
         else
         {
             this->leftOutcomeLabel_->setText(

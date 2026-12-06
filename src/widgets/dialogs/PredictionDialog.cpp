@@ -115,6 +115,8 @@ const char *SVG_USERS =
     R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>)";
 const char *SVG_CROWN =
     R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M5 16l-1-9.5 5 4L12 3l3 7.5 5-4L19 16H5zm14 2H5v2h14v-2z"/></svg>)";
+const char *SVG_CHECK_CIRCLE =
+    R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>)";
 
 QPixmap renderSvgIcon(const QString &svgData, const QColor &color, int size)
 {
@@ -258,6 +260,79 @@ bool hasOpenPrediction(
            (prediction->status == "ACTIVE" || prediction->status == "LOCKED");
 }
 
+bool isEndedPrediction(
+    const std::optional<TwitchChannel::PredictionEvent> &prediction)
+{
+    return prediction.has_value() && (prediction->status == "RESOLVED" ||
+                                      prediction->status == "CANCELED");
+}
+
+QString endedStatusText(const TwitchChannel::PredictionEvent &prediction)
+{
+    const bool canceled = prediction.status == "CANCELED";
+    if (prediction.endedByName.isEmpty())
+    {
+        return canceled ? "Prediction canceled" : "Prediction resolved";
+    }
+
+    return QString(canceled ? "Canceled by %1" : "Resolved by %1")
+        .arg(prediction.endedByName);
+}
+
+QString formatEndedAge(const QDateTime &endedAt)
+{
+    if (!endedAt.isValid())
+    {
+        return {};
+    }
+
+    const qint64 seconds =
+        std::max<qint64>(0, endedAt.secsTo(QDateTime::currentDateTimeUtc()));
+    if (seconds < 60)
+    {
+        return "just now";
+    }
+    if (seconds < 60 * 60)
+    {
+        return QString("%1m ago").arg(seconds / 60);
+    }
+    if (seconds < 24 * 60 * 60)
+    {
+        return QString("%1h ago").arg(seconds / (60 * 60));
+    }
+    return QString("%1d ago").arg(seconds / (24 * 60 * 60));
+}
+
+// Blends towards the background instead of using alpha so icons dim too.
+QColor mutedOutcomeColor(const QColor &color, const QColor &background)
+{
+    constexpr float keep = 0.45F;
+    return QColor::fromRgbF(
+        color.redF() * keep + background.redF() * (1.0F - keep),
+        color.greenF() * keep + background.greenF() * (1.0F - keep),
+        color.blueF() * keep + background.blueF() * (1.0F - keep));
+}
+
+QString formatDurationOption(int seconds)
+{
+    auto plural = [](int count, const char *unit) {
+        return QString("%1 %2%3").arg(count).arg(unit).arg(count == 1 ? ""
+                                                                      : "s");
+    };
+
+    const int minutes = seconds / 60;
+    const int rest = seconds % 60;
+    if (minutes == 0)
+    {
+        return plural(rest, "second");
+    }
+    if (rest == 0)
+    {
+        return plural(minutes, "minute");
+    }
+    return plural(minutes, "minute") + " " + plural(rest, "second");
+}
+
 const TwitchChannel::PredictionOutcome *findPredictionOutcome(
     const TwitchChannel::PredictionEvent &prediction, const QString &outcomeId)
 {
@@ -382,6 +457,40 @@ QString formatBetPayoutSummaryText(
 
     return QString("Potential return: %1")
         .arg(formatChannelPoints(potentialReturn));
+}
+
+QString formatBetResultHtml(const TwitchChannel::PredictionEvent &prediction)
+{
+    if (prediction.status == "CANCELED")
+    {
+        return QString("Your <b>%1</b> channel points were refunded")
+            .arg(formatChannelPoints(prediction.selfPoints));
+    }
+
+    if (findPredictionOutcome(prediction, prediction.winningOutcomeId) ==
+        nullptr)
+    {
+        return {};
+    }
+
+    if (prediction.selfOutcomeId != prediction.winningOutcomeId)
+    {
+        return QString("You lost <b>%1</b> channel points")
+            .arg(formatChannelPoints(prediction.selfPoints));
+    }
+
+    // Estimated from the final totals, so it can be off by a point.
+    const qlonglong payout = std::llround(
+        prediction.selfPoints *
+        predictionOutcomeMultiplier(prediction, prediction.selfOutcomeId));
+    if (payout <= 0)
+    {
+        return "Your prediction won";
+    }
+
+    return QString("You won <span style=\"color:%1; font-weight:700;\">%2"
+                   "</span> channel points")
+        .arg(statusColor("RESOLVED").name(), formatChannelPoints(payout));
 }
 
 float contentScale(float scale)
@@ -709,7 +818,15 @@ PredictionDialog::PredictionDialog(TwitchChannel *channel, QWidget *parent)
     this->modToggleButton_->hide();
     QObject::connect(this->modToggleButton_, &QPushButton::clicked, this,
                      [this] {
-                         this->modBettingView_ = !this->modBettingView_;
+                         if (this->showsCreateForm() &&
+                             isEndedPrediction(this->currentPrediction_))
+                         {
+                             this->dismissedResultId_.clear();
+                         }
+                         else
+                         {
+                             this->modBettingView_ = !this->modBettingView_;
+                         }
                          this->updateUI();
                      });
     headerLayout->addWidget(this->modToggleButton_);
@@ -832,6 +949,12 @@ void PredictionDialog::showDialog(
     {
         dialog->setPrediction(prediction);
     }
+    else if (dialog->showsResult() && channel->hasModRights())
+    {
+        // Mods come from the input button or command to start a new
+        // prediction, so skip the last result
+        dialog->openCreateForm();
+    }
 
     // Initial positioning
     QPoint center = QCursor::pos();
@@ -858,6 +981,12 @@ void PredictionDialog::showDialog(
 void PredictionDialog::setPrediction(
     const std::optional<TwitchChannel::PredictionEvent> &prediction)
 {
+    // Keep showing the result after the channel drops the ended prediction
+    if (!prediction.has_value() && isEndedPrediction(this->currentPrediction_))
+    {
+        return;
+    }
+
     const bool broadcasterView = this->isBroadcasterView();
     bool canUpdateInPlace =
         this->currentPrediction_.has_value() && prediction.has_value() &&
@@ -1257,6 +1386,24 @@ void PredictionDialog::ensureCreateDraft()
         std::clamp(this->draftDurationSeconds_, 30, 1800);
 }
 
+void PredictionDialog::loadCreateDraft(const QString &title,
+                                       const QStringList &outcomes,
+                                       int durationSeconds)
+{
+    this->draftTitle_ = title.left(TITLE_LIMIT);
+    this->draftOutcomes_ = outcomes;
+    for (auto &outcome : this->draftOutcomes_)
+    {
+        outcome = outcome.left(OUTCOME_LIMIT);
+    }
+    if (durationSeconds > 0)
+    {
+        this->draftDurationSeconds_ = durationSeconds;
+    }
+    this->outcomesScrollValue_ = 0;
+    this->ensureCreateDraft();
+}
+
 void PredictionDialog::applySizeConstraints(bool preserveCurrentPosition)
 {
     auto *screen = this->screen();
@@ -1279,8 +1426,7 @@ void PredictionDialog::applySizeConstraints(bool preserveCurrentPosition)
     const int maxHeight = std::max(1, available.height() - screenMargin * 2);
     // All views with an active prediction use content-driven height.
     // Create mode (no prediction) uses the fixed scale-independent size.
-    const bool createMode = !hasOpenPrediction(this->currentPrediction_) &&
-                            this->channel_->hasModRights();
+    const bool createMode = this->showsCreateForm();
     const bool useContentDrivenHeight =
         this->currentPrediction_.has_value() && !createMode;
     const int targetWidth =
@@ -1442,13 +1588,22 @@ void PredictionDialog::applySizeConstraints(bool preserveCurrentPosition)
 
 void PredictionDialog::refreshHeader()
 {
-    if (!hasOpenPrediction(this->currentPrediction_) &&
-        this->channel_->hasModRights())
+    if (this->showsCreateForm())
     {
         this->headerTitleLabel_->setText("Start a Prediction");
         this->headerSubtitleLabel_->setText(
             QString("#%1").arg(this->channel_->getName()));
-        this->modToggleButton_->hide();
+        if (isEndedPrediction(this->currentPrediction_))
+        {
+            this->modToggleButton_->setText("Result");
+            this->modToggleButton_->setToolTip(
+                "Show the result of the last prediction");
+            this->modToggleButton_->show();
+        }
+        else
+        {
+            this->modToggleButton_->hide();
+        }
         return;
     }
 
@@ -1547,10 +1702,10 @@ void PredictionDialog::updateUI()
     const int margin = std::max(3, int(5 * rawScale));
 
     auto *layout = new QVBoxLayout(this->activeWidget_);
-    const bool createMode = !hasOpenPrediction(this->currentPrediction_) &&
-                            this->channel_->hasModRights();
+    const bool resultView = this->showsResult();
+    const bool createMode = this->showsCreateForm();
     const bool emptyViewerState =
-        !hasOpenPrediction(this->currentPrediction_) &&
+        !hasOpenPrediction(this->currentPrediction_) && !resultView &&
         !this->channel_->hasModRights();
     const int topMargin = margin;
     const int bottomMargin = emptyViewerState ? margin : 0;
@@ -1558,7 +1713,11 @@ void PredictionDialog::updateUI()
     layout->setContentsMargins(margin, topMargin, margin, bottomMargin);
     layout->setSpacing(spacing);
 
-    if (!hasOpenPrediction(this->currentPrediction_))
+    if (resultView)
+    {
+        this->buildBettingUI();
+    }
+    else if (!hasOpenPrediction(this->currentPrediction_))
     {
         if (this->channel_->hasModRights())
         {
@@ -1661,10 +1820,35 @@ bool PredictionDialog::isBroadcasterView() const
     return this->channel_ != nullptr && this->channel_->isBroadcaster();
 }
 
+bool PredictionDialog::showsResult() const
+{
+    if (!isEndedPrediction(this->currentPrediction_))
+    {
+        return false;
+    }
+
+    return !this->channel_->hasModRights() ||
+           this->dismissedResultId_ != this->currentPrediction_->id;
+}
+
+bool PredictionDialog::showsCreateForm() const
+{
+    return this->channel_->hasModRights() &&
+           !hasOpenPrediction(this->currentPrediction_) && !this->showsResult();
+}
+
+void PredictionDialog::openCreateForm()
+{
+    this->dismissedResultId_ =
+        this->currentPrediction_ ? this->currentPrediction_->id : QString();
+    this->updateUI();
+}
+
 void PredictionDialog::syncBettingOutcomeSelection()
 {
     if (this->isBroadcasterView() || !this->currentPrediction_.has_value() ||
-        this->currentPrediction_->outcomes.size() <= 2)
+        this->currentPrediction_->outcomes.size() <= 2 ||
+        isEndedPrediction(this->currentPrediction_))
     {
         this->selectedBettingOutcomeId_.clear();
         return;
@@ -1771,21 +1955,11 @@ void PredictionDialog::buildCreateUI()
 
         const auto predictionTemplate =
             this->predictionTemplates_.at(templateIndex);
-        this->draftTitle_ = predictionTemplate.title.left(TITLE_LIMIT);
-        this->draftOutcomes_ = predictionTemplate.outcomes;
-        for (auto &outcome : this->draftOutcomes_)
-        {
-            outcome = outcome.left(OUTCOME_LIMIT);
-        }
-        while (this->draftOutcomes_.size() > MAX_OUTCOMES)
-        {
-            this->draftOutcomes_.removeLast();
-        }
-        this->draftDurationSeconds_ = predictionTemplate.durationSeconds;
+        this->loadCreateDraft(predictionTemplate.title,
+                              predictionTemplate.outcomes,
+                              predictionTemplate.durationSeconds);
         this->mainScrollValue_ =
             this->scrollArea_->verticalScrollBar()->value();
-        this->outcomesScrollValue_ = 0;
-        this->ensureCreateDraft();
         this->updateUI();
     };
     if (this->predictionTemplatesFetchedAt_.isValid() &&
@@ -1987,7 +2161,7 @@ void PredictionDialog::buildCreateUI()
         durationCombo->setFixedHeight(compactControlHeight);
         durationCombo->setSizePolicy(QSizePolicy::Expanding,
                                      QSizePolicy::Fixed);
-        int currentIndex = 0;
+        int currentIndex = -1;
         for (int i = 0; i < static_cast<int>(std::size(DURATION_OPTIONS)); ++i)
         {
             durationCombo->addItem(DURATION_OPTIONS[i].label,
@@ -1996,6 +2170,20 @@ void PredictionDialog::buildCreateUI()
             {
                 currentIndex = i;
             }
+        }
+        if (currentIndex < 0)
+        {
+            // Past predictions can use durations that aren't presets
+            currentIndex = 0;
+            while (currentIndex < durationCombo->count() &&
+                   durationCombo->itemData(currentIndex).toInt() <
+                       this->draftDurationSeconds_)
+            {
+                ++currentIndex;
+            }
+            durationCombo->insertItem(
+                currentIndex, formatDurationOption(this->draftDurationSeconds_),
+                this->draftDurationSeconds_);
         }
         durationCombo->setCurrentIndex(currentIndex);
         QObject::connect(durationCombo,
@@ -2691,6 +2879,22 @@ void PredictionDialog::buildBettingUI()
     const bool broadcasterView = this->isBroadcasterView();
     const bool hasExistingBet = !broadcasterView && prediction.selfPoints > 0 &&
                                 !prediction.selfOutcomeId.isEmpty();
+    const bool ended = isEndedPrediction(this->currentPrediction_);
+    const bool hasWinner =
+        ended && findPredictionOutcome(prediction,
+                                       prediction.winningOutcomeId) != nullptr;
+    const QColor winnerColor = statusColor("RESOLVED");
+    auto isWinner = [&](const TwitchChannel::PredictionOutcome &outcome) {
+        return hasWinner && outcome.id == prediction.winningOutcomeId;
+    };
+    // Ended predictions dim the losing outcomes, or all of them if canceled
+    auto displayColor = [&](const TwitchChannel::PredictionOutcome &outcome,
+                            const QColor &color) {
+        const bool dimmed = ended && (prediction.status == "CANCELED" ||
+                                      (hasWinner && !isWinner(outcome)));
+        return dimmed ? mutedOutcomeColor(color, this->theme->window.background)
+                      : color;
+    };
     const float rawScale = this->scale();
     const float effectiveScale = contentScale(rawScale);
     const auto uiFont =
@@ -2704,6 +2908,7 @@ void PredictionDialog::buildBettingUI()
     const auto statFont = getApp()->getFonts()->getFont(FontStyle::UiMedium,
                                                         effectiveScale * 0.92F);
     const QFontMetrics buttonMetrics(buttonFont);
+    const int winnerIconSize = std::max(10, int(12 * effectiveScale));
     const int rowSpacing = std::max(1, int(3 * effectiveScale));
     const int sectionSpacing = std::max(1, int(4 * effectiveScale));
     const int sectionPad = std::max(1, int(4 * effectiveScale));
@@ -2807,6 +3012,35 @@ void PredictionDialog::buildBettingUI()
         {
             statusLabel->setText("Submissions locked");
         }
+        else if (ended)
+        {
+            statusLabel->setMinimumWidth(0);
+            statusLabel->setSizePolicy(QSizePolicy::Ignored,
+                                       QSizePolicy::Preferred);
+
+            QPointer<QLabel> labelPtr = statusLabel;
+            const auto statusText = endedStatusText(prediction);
+            const auto endedAt = prediction.endedAt.value_or(QDateTime());
+            auto updateEndedStatus = [labelPtr, statusText, endedAt]() {
+                if (!labelPtr)
+                {
+                    return;
+                }
+                const auto age = formatEndedAge(endedAt);
+                labelPtr->setText(age.isEmpty() ? statusText
+                                                : statusText + " · " + age);
+            };
+            updateEndedStatus();
+
+            if (endedAt.isValid())
+            {
+                auto *timer = new QTimer(questionCard);
+                timer->setInterval(5000);
+                QObject::connect(timer, &QTimer::timeout, statusLabel,
+                                 updateEndedStatus);
+                timer->start();
+            }
+        }
         else
         {
             statusLabel->setText(formatStatus(prediction.status).toLower());
@@ -2834,7 +3068,8 @@ void PredictionDialog::buildBettingUI()
         for (int i = 0; i < 2; ++i)
         {
             const auto &outcome = prediction.outcomes.at(i);
-            const QColor color = outcomeColor(i, outcome.color);
+            const QColor color =
+                displayColor(outcome, outcomeColor(i, outcome.color));
             const int percentage =
                 totalPoints > 0
                     ? static_cast<int>((outcome.totalPoints * 100.0) /
@@ -2939,7 +3174,34 @@ void PredictionDialog::buildBettingUI()
                         "border: none;")
                     .arg(color.name()));
             nameLabel->setToolTip(outcome.title);
-            innerLayout->addWidget(nameLabel, 0,
+
+            QWidget *nameWidget = nameLabel;
+            if (isWinner(outcome))
+            {
+                nameWidget = new QWidget(innerWidget);
+                auto *nameRow = new QHBoxLayout(nameWidget);
+                nameRow->setContentsMargins(0, 0, 0, 0);
+                nameRow->setSpacing(std::max(2, int(3 * effectiveScale)));
+
+                auto *winnerIcon = new QLabel(nameWidget);
+                winnerIcon->setPixmap(renderSvgIcon(
+                    SVG_CHECK_CIRCLE, winnerColor, winnerIconSize));
+                winnerIcon->setFixedSize(winnerIconSize, winnerIconSize);
+                winnerIcon->setToolTip("Winning outcome");
+
+                // The icon sits on the outer side of the name
+                if (isLeft)
+                {
+                    nameRow->addWidget(winnerIcon, 0, Qt::AlignVCenter);
+                    nameRow->addWidget(nameLabel, 0, Qt::AlignVCenter);
+                }
+                else
+                {
+                    nameRow->addWidget(nameLabel, 0, Qt::AlignVCenter);
+                    nameRow->addWidget(winnerIcon, 0, Qt::AlignVCenter);
+                }
+            }
+            innerLayout->addWidget(nameWidget, 0,
                                    isLeft ? Qt::AlignRight : Qt::AlignLeft);
 
             auto *pctLabel =
@@ -3078,11 +3340,15 @@ void PredictionDialog::buildBettingUI()
             outcomesLayout->setSpacing(rowSpacing);
             outcomesLayout->setSizeConstraint(QLayout::SetMinimumSize);
 
+            // Outcomes only pick a bet target, so ended ones aren't clickable
+            const bool selectable = !broadcasterView && !ended;
+
             for (int i = 0; i < static_cast<int>(prediction.outcomes.size());
                  ++i)
             {
                 const auto &outcome = prediction.outcomes.at(i);
-                const QColor color = outcomeColor(i, outcome.color);
+                const QColor color =
+                    displayColor(outcome, outcomeColor(i, outcome.color));
                 const int pct =
                     totalPoints > 0
                         ? static_cast<int>((outcome.totalPoints * 100.0) /
@@ -3094,7 +3360,7 @@ void PredictionDialog::buildBettingUI()
                         : 0.0;
 
                 auto installSelectionTarget = [&](QObject *target) {
-                    if (broadcasterView)
+                    if (!selectable)
                     {
                         return;
                     }
@@ -3104,8 +3370,8 @@ void PredictionDialog::buildBettingUI()
 
                 auto *rowWidget = new QWidget(outcomesWidget);
                 rowWidget->setFixedHeight(outcomeRowHeight);
-                rowWidget->setCursor(broadcasterView ? Qt::ArrowCursor
-                                                     : Qt::PointingHandCursor);
+                rowWidget->setCursor(selectable ? Qt::PointingHandCursor
+                                                : Qt::ArrowCursor);
                 installSelectionTarget(rowWidget);
                 auto *row = new QHBoxLayout(rowWidget);
                 row->setContentsMargins(0, 0, 0, 0);
@@ -3125,14 +3391,25 @@ void PredictionDialog::buildBettingUI()
                 auto *card = new QWidget(rowWidget);
                 card->setObjectName("PredictionOutcomeRowCard");
                 card->setFixedHeight(outcomeRowHeight);
-                card->setCursor(broadcasterView ? Qt::ArrowCursor
-                                                : Qt::PointingHandCursor);
+                card->setCursor(selectable ? Qt::PointingHandCursor
+                                           : Qt::ArrowCursor);
+                card->setProperty("predictionWinner", isWinner(outcome));
                 installSelectionTarget(card);
                 auto *cardLayout = new QHBoxLayout(card);
                 cardLayout->setContentsMargins(
                     sectionPad, std::max(1, int(1 * effectiveScale)),
                     sectionPad, std::max(1, int(1 * effectiveScale)));
                 cardLayout->setSpacing(std::max(4, int(5 * effectiveScale)));
+
+                if (isWinner(outcome))
+                {
+                    auto *winnerIcon = new QLabel(card);
+                    winnerIcon->setPixmap(renderSvgIcon(
+                        SVG_CHECK_CIRCLE, winnerColor, winnerIconSize));
+                    winnerIcon->setFixedSize(winnerIconSize, winnerIconSize);
+                    winnerIcon->setToolTip("Winning outcome");
+                    cardLayout->addWidget(winnerIcon, 0, Qt::AlignVCenter);
+                }
 
                 auto *nameLabel = new QLabel(outcome.title, card);
                 nameLabel->setObjectName("PredictionOutcomeName");
@@ -3420,13 +3697,18 @@ void PredictionDialog::buildBettingUI()
         }
     }
 
+    if (ended)
+    {
+        this->buildResultBar();
+        return;
+    }
+
     // ── Wager bottom bar / bet summary ─────────────────────
     const bool canWager = !broadcasterView && prediction.status == "ACTIVE" &&
                           (!multiOutcomeBetting || selectedOutcome != nullptr);
     const bool showBetSummary =
         !broadcasterView && hasExistingBet &&
-        (prediction.status == "ACTIVE" || prediction.status == "LOCKED" ||
-         prediction.status == "RESOLVED");
+        (prediction.status == "ACTIVE" || prediction.status == "LOCKED");
 
     if (canWager || showBetSummary)
     {
@@ -3920,6 +4202,143 @@ void PredictionDialog::buildBettingUI()
     }
 }
 
+void PredictionDialog::buildResultBar()
+{
+    const auto &prediction = *this->currentPrediction_;
+    const bool hasBet = !this->isBroadcasterView() &&
+                        prediction.selfPoints > 0 &&
+                        !prediction.selfOutcomeId.isEmpty();
+    const bool canStartPredictions = this->channel_->hasModRights();
+
+    QString resultHtml;
+    if (hasBet)
+    {
+        resultHtml = formatBetResultHtml(prediction);
+    }
+    else if (prediction.status == "CANCELED")
+    {
+        resultHtml = "All points were refunded";
+    }
+
+    if (!hasBet && resultHtml.isEmpty() && !canStartPredictions)
+    {
+        return;
+    }
+
+    const float rawScale = this->scale();
+    const float effectiveScale = contentScale(rawScale);
+    const auto uiFont =
+        getApp()->getFonts()->getFont(FontStyle::UiMedium, effectiveScale);
+    const auto resultFont = getApp()->getFonts()->getFont(
+        FontStyle::UiMedium, effectiveScale * 1.08F);
+    const auto buttonFont =
+        getApp()->getFonts()->getFont(FontStyle::UiMediumBold, effectiveScale);
+    const QFontMetrics buttonMetrics(buttonFont);
+    const int rowSpacing = std::max(1, int(3 * effectiveScale));
+    const int sectionSpacing = std::max(1, int(4 * effectiveScale));
+    const int sectionPad = std::max(1, int(4 * effectiveScale));
+    const int compactControlHeight =
+        std::max(10, std::max(int(20 * effectiveScale),
+                              buttonMetrics.height() +
+                                  std::max(1, int(2 * effectiveScale))));
+    const int wrapperPad = std::max(3, int(5 * rawScale));
+
+    this->bottomWidget_ = new QWidget();
+    this->bottomWidget_->setObjectName("PredictionBottomBar");
+    this->bottomWidget_->setSizePolicy(QSizePolicy::Preferred,
+                                       QSizePolicy::Fixed);
+    auto *bottomLayout = new QVBoxLayout(this->bottomWidget_);
+    bottomLayout->setContentsMargins(wrapperPad, 0, wrapperPad, wrapperPad);
+    bottomLayout->setSpacing(sectionSpacing);
+
+    if (hasBet || !resultHtml.isEmpty())
+    {
+        auto *card = new QWidget(this->bottomWidget_);
+        card->setObjectName("PredictionCard");
+        card->setFont(uiFont);
+        card->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+        auto *cardLayout = new QVBoxLayout(card);
+        cardLayout->setContentsMargins(sectionPad * 2, int(sectionPad * 1.5),
+                                       sectionPad * 2, int(sectionPad * 1.5));
+        cardLayout->setSpacing(rowSpacing);
+
+        if (!resultHtml.isEmpty())
+        {
+            auto *resultLabel = new QLabel(resultHtml, card);
+            resultLabel->setObjectName("PredictionResultLabel");
+            resultLabel->setFont(resultFont);
+            resultLabel->setTextFormat(Qt::RichText);
+            resultLabel->setWordWrap(true);
+            resultLabel->setAlignment(Qt::AlignCenter);
+            cardLayout->addWidget(resultLabel);
+        }
+
+        if (hasBet)
+        {
+            auto *betSummaryLabel =
+                new QLabel(formatBetSummaryHtml(prediction), card);
+            betSummaryLabel->setObjectName("PredictionBetSummaryLabel");
+            betSummaryLabel->setFont(uiFont);
+            betSummaryLabel->setTextFormat(Qt::RichText);
+            betSummaryLabel->setWordWrap(true);
+            betSummaryLabel->setAlignment(Qt::AlignCenter);
+            cardLayout->addWidget(betSummaryLabel);
+        }
+
+        bottomLayout->addWidget(card);
+    }
+
+    if (canStartPredictions)
+    {
+        auto *actionsRow = new QHBoxLayout();
+        actionsRow->setSpacing(rowSpacing);
+
+        auto *runAgainButton =
+            new QPushButton("Run Again", this->bottomWidget_);
+        runAgainButton->setObjectName("PredictionResultRunAgainButton");
+        runAgainButton->setFont(buttonFont);
+        runAgainButton->setFixedHeight(compactControlHeight);
+        runAgainButton->setSizePolicy(QSizePolicy::Expanding,
+                                      QSizePolicy::Fixed);
+        runAgainButton->setToolTip(
+            "Start a new prediction with the same title and outcomes");
+        QObject::connect(runAgainButton, &QPushButton::clicked, this, [this] {
+            if (!this->currentPrediction_)
+            {
+                return;
+            }
+
+            const auto &last = *this->currentPrediction_;
+            QStringList outcomes;
+            for (const auto &outcome : last.outcomes)
+            {
+                outcomes.append(outcome.title);
+            }
+            this->loadCreateDraft(last.title, outcomes,
+                                  last.predictionWindowSeconds);
+            this->createError_.clear();
+            this->openCreateForm();
+        });
+        actionsRow->addWidget(runAgainButton);
+
+        auto *newButton =
+            new QPushButton("New Prediction", this->bottomWidget_);
+        newButton->setObjectName("PredictionResultNewButton");
+        newButton->setFont(buttonFont);
+        newButton->setFixedHeight(compactControlHeight);
+        newButton->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+        QObject::connect(newButton, &QPushButton::clicked, this, [this] {
+            this->openCreateForm();
+        });
+        actionsRow->addWidget(newButton);
+
+        bottomLayout->addLayout(actionsRow);
+    }
+
+    this->mainLayout_->addWidget(this->bottomWidget_);
+    this->bottomWidget_->show();
+}
+
 void PredictionDialog::refreshStyle()
 {
     const float rawScale = this->scale();
@@ -4005,6 +4424,9 @@ void PredictionDialog::refreshStyle()
             }
             QWidget#PredictionOutcomeRowCard[selectedManageOutcome="true"] {
                 border: 1px solid %19;
+            }
+            QWidget#PredictionOutcomeRowCard[predictionWinner="true"] {
+                border: 1px solid %25;
             }
             QLabel#PredictionHeaderTitle {
                 color: %5;
@@ -4121,7 +4543,9 @@ void PredictionDialog::refreshStyle()
             }
             QPushButton#PredictionCreateAddOptionButton,
             QPushButton#PredictionCreateRemoveOptionButton,
-            QPushButton#PredictionCreateStartButton {
+            QPushButton#PredictionCreateStartButton,
+            QPushButton#PredictionResultRunAgainButton,
+            QPushButton#PredictionResultNewButton {
                 border: 1px solid transparent;
                 border-radius: %8px;
                 font-weight: 600;
@@ -4129,12 +4553,14 @@ void PredictionDialog::refreshStyle()
                 min-height: %17px;
             }
             QPushButton#PredictionCreateAddOptionButton,
-            QPushButton#PredictionCreateRemoveOptionButton {
+            QPushButton#PredictionCreateRemoveOptionButton,
+            QPushButton#PredictionResultRunAgainButton {
                 background: %18;
                 color: %5;
                 border: 1px solid %3;
             }
-            QPushButton#PredictionCreateStartButton {
+            QPushButton#PredictionCreateStartButton,
+            QPushButton#PredictionResultNewButton {
                 background: %19;
                 color: %20;
             }
@@ -4202,6 +4628,9 @@ void PredictionDialog::refreshStyle()
             }
             QLabel#PredictionCreateErrorLabel {
                 color: %21;
+            }
+            QLabel#PredictionResultLabel {
+                color: %5;
             }
             QLabel#PredictionBetDetailLabel {
                 color: %6;
@@ -4293,7 +4722,8 @@ void PredictionDialog::refreshStyle()
             .arg(dangerColor.name())                        // %21
             .arg(scrollbarWidth)                            // %22
             .arg(scrollbarRadius)                           // %23
-            .arg(scrollbarMinHeight));                      // %24
+            .arg(scrollbarMinHeight)                        // %24
+            .arg(statusColor("RESOLVED").name()));          // %25
 }
 
 }  // namespace chatterino
