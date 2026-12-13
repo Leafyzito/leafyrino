@@ -5705,6 +5705,7 @@ void UserInfoPopup::toggleUsercardFollow()
         .twitchChannel =
             dynamic_cast<TwitchChannel *>(this->underlyingChannel_.get()),
         .kickChannel = nullptr,
+        .executor = getApp()->getAccounts()->twitch.getCurrent(),
     };
     const auto text = command == QStringLiteral("/unfollow")
                           ? commands::unfollow(ctx)

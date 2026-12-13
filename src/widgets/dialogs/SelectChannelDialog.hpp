@@ -41,8 +41,9 @@ namespace chatterino {
 
 class EditableModelView;
 class IndirectChannel;
-class MicroNotebook;
+class SizedNotebook;
 class Channel;
+class SizedNotebook;
 using ChannelPtr = std::shared_ptr<Channel>;
 
 class SelectChannelDialog final : public BaseWindow
@@ -102,7 +103,7 @@ private:
         QCheckBox *multiShowTwitchOverlays;
         QCheckBox *multiCombinedViewerCount;
 
-        MicroNotebook *notebook;
+        SizedNotebook *notebook;
         QWidget *twitchPage;
         QWidget *kickPage;
         QWidget *youtubePage;

@@ -694,6 +694,7 @@ QString CommandController::execCommand(const QString &textNoEmoji,
                     .twitchChannel =
                         dynamic_cast<TwitchChannel *>(channel.get()),
                     .kickChannel = dynamic_cast<KickChannel *>(channel.get()),
+                    .executor = getApp()->getAccounts()->twitch.getCurrent(),
                 };
                 return (*command)(ctx);
             }

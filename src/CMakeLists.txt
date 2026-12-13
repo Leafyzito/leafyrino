@@ -546,6 +546,8 @@ set(SOURCE_FILES
         providers/kick/KickLiveUpdates.hpp
         providers/kick/KickMessageBuilder.cpp
         providers/kick/KickMessageBuilder.hpp
+        providers/kick/KickPrediction.cpp
+        providers/kick/KickPrediction.hpp
 
         providers/youtube/YouTubeApi.cpp
         providers/youtube/YouTubeApi.hpp
@@ -1092,6 +1094,8 @@ set(SOURCE_FILES
         widgets/helper/SettingsDialogTab.hpp
         widgets/helper/ColorSwatch.cpp
         widgets/helper/ColorSwatch.hpp
+        widgets/helper/SizedNotebook.cpp
+        widgets/helper/SizedNotebook.hpp
         widgets/helper/SvgWidget.cpp
         widgets/helper/SvgWidget.hpp
         widgets/helper/TableStyles.cpp

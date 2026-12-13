@@ -2236,6 +2236,7 @@ void SplitHeader::toggleFollow()
         .channel = channel,
         .twitchChannel = twitchChannel,
         .kickChannel = nullptr,
+        .executor = getApp()->getAccounts()->twitch.getCurrent(),
     };
     const auto text = command == QStringLiteral("/unfollow")
                           ? commands::unfollow(ctx)

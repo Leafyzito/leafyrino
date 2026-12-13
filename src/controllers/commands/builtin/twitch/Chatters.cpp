@@ -6,16 +6,11 @@
 
 #include "Application.hpp"
 #include "common/Channel.hpp"
-#include "common/Env.hpp"
-#include "common/Literals.hpp"
-#include "controllers/accounts/AccountController.hpp"
 #include "controllers/commands/CommandContext.hpp"
 #include "messages/MessageBuilder.hpp"
-#include "messages/MessageElement.hpp"
 #include "providers/twitch/api/Helix.hpp"
-#include "providers/twitch/TwitchAccount.hpp"
+#include "providers/twitch/TwitchAccount.hpp"  // IWYU pragma: keep
 #include "providers/twitch/TwitchChannel.hpp"
-#include "singletons/Theme.hpp"
 #include "singletons/WindowManager.hpp"
 #include "util/MultiChannel.hpp"
 #include "widgets/ChatterListWidget.hpp"
@@ -141,9 +136,7 @@ QString testChatters(const CommandContext &ctx)
     }
 
     getHelix()->getChatters(
-        ctx.twitchChannel->roomId(),
-        getApp()->getAccounts()->twitch.getCurrent()->getUserId(), 5000,
-        nullptr,
+        ctx.twitchChannel->roomId(), ctx.executor->getUserId(), 5000, nullptr,
         [channel{ctx.channel}, twitchChannel{ctx.twitchChannel}](auto result) {
             QStringList entries;
             for (const auto &username : result.chatters)
