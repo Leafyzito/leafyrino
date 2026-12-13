@@ -24,9 +24,11 @@ class PredictionBanner : public BaseWidget
 public:
     explicit PredictionBanner(Split *split, QWidget *parent = nullptr);
 
+    /// Clicking the banner opens the prediction dialog, but only if `channel`
+    /// is a Twitch channel.
     void setPrediction(
         const std::optional<TwitchChannel::PredictionEvent> &prediction,
-        TwitchChannel *channel);
+        Channel *channel);
 
     bool hasPrediction() const;
 

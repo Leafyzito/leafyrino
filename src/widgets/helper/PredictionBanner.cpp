@@ -395,7 +395,7 @@ void PredictionBanner::setToggleButtonVisible(bool visible)
 
 void PredictionBanner::setPrediction(
     const std::optional<TwitchChannel::PredictionEvent> &prediction,
-    TwitchChannel *channel)
+    Channel *channel)
 {
     if (!prediction || !channel || !getSettings()->enablePredictions)
     {
@@ -413,7 +413,12 @@ void PredictionBanner::setPrediction(
     }
 
     this->prediction_ = prediction;
-    this->twitchChannel_ = channel;
+    this->twitchChannel_ = dynamic_cast<TwitchChannel *>(channel);
+
+    const auto cursor =
+        this->twitchChannel_ ? Qt::PointingHandCursor : Qt::ArrowCursor;
+    this->setCursor(cursor);
+    this->icon_->setCursor(cursor);
 
     std::vector<double> newFractions;
     qlonglong totalPoints = 0;

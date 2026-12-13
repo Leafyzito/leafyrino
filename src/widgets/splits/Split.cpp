@@ -158,6 +158,7 @@ Split::Split(QWidget *parent)
     , pinnedBanner_(new PinnedMessageBanner(this, this))
     , predictionBanner_(new PredictionBanner(this, this))
     , pollBanner_(new PollBanner(this, this))
+    , kickPredictionBanner_(new PredictionBanner(this, this))
     , view_(new ChannelView(this, this, ChannelView::Context::None,
                             getSettings()->scrollbackSplitLimit))
     , input_(new SplitInput(this))
@@ -175,6 +176,7 @@ Split::Split(QWidget *parent)
     this->vbox_->addWidget(this->pinnedBanner_);
     this->vbox_->addWidget(this->predictionBanner_);
     this->vbox_->addWidget(this->pollBanner_);
+    this->vbox_->addWidget(this->kickPredictionBanner_);
     this->vbox_->addWidget(this->view_, 1);
     this->vbox_->addWidget(this->input_);
 
@@ -276,6 +278,16 @@ Split::Split(QWidget *parent)
         },
         this->signalHolder_);
 
+    getSettings()->enablePredictions.connect(
+        [this] {
+            this->updateKickPredictionBanner();
+        },
+        this->signalHolder_, false);
+    this->signalHolder_.managedConnect(this->kickPredictionBanner_->dismissed,
+                                       [this] {
+                                           this->updateBannerVisibility();
+                                       });
+
     this->header_->updateIcons();
     this->overlay_->hide();
 
@@ -287,6 +299,7 @@ Split::Split(QWidget *parent)
     this->pinnedBanner_->installEventFilter(this);
     this->predictionBanner_->installEventFilter(this);
     this->pollBanner_->installEventFilter(this);
+    this->kickPredictionBanner_->installEventFilter(this);
     this->installEventFilter(this);
 
     QTimer::singleShot(0, this, [this] {
@@ -1295,6 +1308,49 @@ bool pollIsActive(const std::optional<TwitchChannel::PollEvent> &poll)
     return poll && poll->status.compare("ACTIVE", Qt::CaseInsensitive) == 0;
 }
 
+TwitchChannel::PredictionEvent toPredictionEvent(
+    const KickPrediction &prediction)
+{
+    TwitchChannel::PredictionEvent event;
+    event.id = prediction.id;
+    event.title = prediction.title;
+    switch (prediction.state)
+    {
+        case KickPrediction::State::Active:
+            event.status = "ACTIVE";
+            break;
+        case KickPrediction::State::Locked:
+            event.status = "LOCKED";
+            break;
+        case KickPrediction::State::Resolved:
+            event.status = "RESOLVED";
+            break;
+        case KickPrediction::State::Cancelled:
+            event.status = "CANCELED";
+            break;
+        case KickPrediction::State::Unknown:
+            break;
+    }
+    for (const auto &outcome : prediction.outcomes)
+    {
+        event.outcomes.push_back({
+            .id = outcome.id,
+            .title = outcome.title,
+            .totalPoints = static_cast<qlonglong>(outcome.totalVoteAmount),
+            .totalUsers = static_cast<int>(outcome.voteCount),
+        });
+    }
+    event.predictionWindowSeconds =
+        static_cast<int>(prediction.duration.count());
+    event.createdAt = prediction.createdAt;
+    if (prediction.lockedAt.isValid())
+    {
+        event.lockedAt = prediction.lockedAt;
+    }
+    event.winningOutcomeId = prediction.winningOutcomeID;
+    return event;
+}
+
 }  // namespace
 
 void Split::clearBannerAttention()
@@ -1417,6 +1473,10 @@ void Split::noteBannerStateChanged(TwitchChannel *channel, int bannerId)
 
 void Split::updateBannerVisibility()
 {
+    this->kickPredictionBanner_->setVisible(
+        this->kickPredictionBanner_->hasPrediction() &&
+        !this->perSplitHidePrediction_);
+
     const bool hasPin = this->pinnedBanner_->hasPinnedMessage() &&
                         !this->perSplitHidePinnedMessage_;
     const bool hasPred = this->predictionBanner_->hasPrediction() &&
@@ -2011,6 +2071,29 @@ void Split::wireTwitchBanners(TwitchChannel *tc)
     this->updateBannerVisibility();
 }
 
+void Split::updateKickPredictionBanner()
+{
+    this->kickBannerSignalHolder_.clear();
+
+    auto *kc = dynamic_cast<KickChannel *>(this->getSelectedChannel().get());
+    auto updatePrediction = [this, kc] {
+        std::optional<TwitchChannel::PredictionEvent> event;
+        if (const auto *prediction = kc ? kc->currentPrediction() : nullptr)
+        {
+            event = toPredictionEvent(*prediction);
+        }
+        this->kickPredictionBanner_->setPrediction(event, kc);
+        this->updateBannerVisibility();
+    };
+
+    if (kc)
+    {
+        this->kickBannerSignalHolder_.managedConnect(kc->predictionChanged,
+                                                     updatePrediction);
+    }
+    updatePrediction();
+}
+
 void Split::setChannel(IndirectChannel newChannel)
 {
     this->editorAccessProbedChannels_.clear();
@@ -2171,6 +2254,8 @@ void Split::updateChannelConnections()
                 this->getInput().setSendWaitStatus(text);
             });
     }
+
+    this->updateKickPredictionBanner();
 }
 
 void Split::setModerationMode(bool value)
@@ -2347,6 +2432,7 @@ void Split::recoverDismissedBanners()
     this->pinnedBanner_->clearDismissState();
     this->predictionBanner_->clearDismissState();
     this->pollBanner_->clearDismissState();
+    this->kickPredictionBanner_->clearDismissState();
 
     auto *tc = dynamic_cast<TwitchChannel *>(this->getSelectedChannel().get());
     if (tc != nullptr)
@@ -2357,7 +2443,7 @@ void Split::recoverDismissedBanners()
     }
 
     this->scheduleDeferredTwitchRefresh(true);
-    this->updateBannerVisibility();
+    this->updateKickPredictionBanner();
 }
 
 void Split::updateLastReadMessage()
@@ -2423,7 +2509,8 @@ bool Split::eventFilter(QObject *watched, QEvent *event)
             if (watched == this || watched == this->view_ ||
                 watched == this->pinnedBanner_ ||
                 watched == this->predictionBanner_ ||
-                watched == this->pollBanner_)
+                watched == this->pollBanner_ ||
+                watched == this->kickPredictionBanner_)
             {
                 this->updateMpsOverlayAnchor();
             }

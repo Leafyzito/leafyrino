@@ -4,6 +4,7 @@
 
 #include "providers/kick/KickPrediction.hpp"
 
+#include "singletons/Settings.hpp"
 #include "util/BoostJsonWrap.hpp"
 
 #include <numeric>
@@ -12,7 +13,6 @@ namespace {
 
 using namespace std::chrono_literals;
 
-constexpr auto FINISHED_LINGER = 30s;
 constexpr std::chrono::seconds LOCKED_LINGER = 15min;
 
 }  // namespace
@@ -93,12 +93,15 @@ QDateTime KickPrediction::expiresAt() const
             return since.addSecs(LOCKED_LINGER.count());
         }
         case State::Resolved:
-        case State::Cancelled:
-            if (!this->updatedAt.isValid())
+        case State::Cancelled: {
+            // same setting as the Twitch banner, 0 means never
+            const int linger = getSettings()->predictionAutoDismissSeconds;
+            if (linger <= 0 || !this->updatedAt.isValid())
             {
                 return {};
             }
-            return this->updatedAt.addSecs(FINISHED_LINGER.count());
+            return this->updatedAt.addSecs(linger);
+        }
         case State::Unknown:
             return {};
     }
