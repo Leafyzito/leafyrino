@@ -463,10 +463,12 @@ void MessageLayoutContainer::addSelectionText(QString &str, uint32_t from,
     for (const auto &element : this->elements_)
     {
         if (copymode != CopyMode::Everything &&
-            element->getCreator().getFlags().has(
-                MessageElementFlag::RepliedMessage))
+            element->getCreator().getFlags().hasAny({
+                MessageElementFlag::RepliedMessage,
+                MessageElementFlag::RepeatedMessageCounter,
+            }))
         {
-            // Don't include the message being replied to
+            // Don't include the message being replied to or the repeat counter
             continue;
         }
 
