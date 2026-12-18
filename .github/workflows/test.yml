@@ -7,9 +7,7 @@ on:
   merge_group:
   push:
     branches:
-      - master
-      - main
-      - chatterino7
+      - leafyrino
 
 env:
   TWITCH_PUBSUB_SERVER_TAG: v1.0.12
@@ -21,7 +19,6 @@ concurrency:
 
 jobs:
   test:
-    if: false # Disabled
     name: "Test Ubuntu"
     runs-on: ubuntu-latest
     container: ghcr.io/chatterino/chatterino2-build-ubuntu-26.04:latest
@@ -40,18 +37,8 @@ jobs:
         run: |
           sudo apt update
           sudo DEBIAN_FRONTEND=noninteractive apt -y --no-install-recommends install \
-            cmake g++ git pkg-config \
-            libboost-dev libnotify-dev libssl-dev libsecret-1-dev \
-            hunspell libhunspell-dev \
-            libbenchmark-dev gcovr gnupg
-
-      - name: Install Qt6
-        uses: jurplel/install-qt-action@v4.3.1
-        with:
-          cache: true
-          cache-key-prefix: ${{ runner.os }}-QtCache-${{ matrix.qt-version }}-v2
-          modules: qtimageformats qtcharts
-          version: ${{ matrix.qt-version }}
+            libbenchmark-dev gcovr gnupg \
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-charts-dev qt6-image-formats-plugins
 
       - name: Install httpbox
         run: |
@@ -66,6 +53,7 @@ jobs:
             -DBUILD_TESTS=On \
             -DBUILD_BENCHMARKS=On \
             -DBUILD_APP=OFF \
+            -DCMAKE_PREFIX_PATH=/usr \
             -DCHATTERINO_GENERATE_COVERAGE=On \
             -DCMAKE_BUILD_TYPE=Debug \
             ..

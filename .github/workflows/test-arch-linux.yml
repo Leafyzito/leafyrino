@@ -7,9 +7,7 @@ on:
   merge_group:
   push:
     branches:
-      - master
-      - main
-      - chatterino7
+      - leafyrino
 
 env:
   TWITCH_PUBSUB_SERVER_TAG: v1.0.12
@@ -21,7 +19,6 @@ concurrency:
 
 jobs:
   test:
-    if: false # Disabled
     name: "Test Arch Linux"
     runs-on: ubuntu-latest
     container: archlinux:base-devel
@@ -30,7 +27,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo pacman -Syu --noconfirm
-          sudo pacman -S --noconfirm qt6-base qt6-tools boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake benchmark
+          sudo pacman -S --noconfirm qt6-base qt6-tools qt6-charts boost-libs qt6-imageformats qtkeychain-qt6 qt6-svg libnotify git boost cmake benchmark
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
