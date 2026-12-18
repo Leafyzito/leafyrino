@@ -13,7 +13,12 @@
 #include "mocks/TwitchIrcServer.hpp"
 #include "mocks/UserData.hpp"
 #include "providers/bttv/BttvBadges.hpp"
+#include "providers/chatsen/ChatsenBadges.hpp"
 #include "providers/chatterino/ChatterinoBadges.hpp"
+#include "providers/dankchat/DankChatBadges.hpp"
+#include "providers/ffzap/FfzApBadges.hpp"
+#include "providers/folhinha/FolhinhaBadges.hpp"
+#include "providers/homies/HomiesBadges.hpp"
 #include "providers/seventv/SeventvBadges.hpp"
 #include "providers/seventv/SeventvPersonalEmotes.hpp"
 #include "providers/twitch/TwitchBadges.hpp"
@@ -65,6 +70,31 @@ public:
     SeventvBadges *getSeventvBadges() override
     {
         return &this->seventvBadges;
+    }
+
+    HomiesBadges *getHomiesBadges() override
+    {
+        return &this->homiesBadges;
+    }
+
+    FolhinhaBadges *getFolhinhaBadges() override
+    {
+        return &this->folhinhaBadges;
+    }
+
+    FfzApBadges *getFfzApBadges() override
+    {
+        return &this->ffzApBadges;
+    }
+
+    DankChatBadges *getDankChatBadges() override
+    {
+        return &this->dankChatBadges;
+    }
+
+    ChatsenBadges *getChatsenBadges() override
+    {
+        return &this->chatsenBadges;
     }
 
     HighlightController *getHighlights() override
@@ -122,6 +152,11 @@ public:
     FfzBadges ffzBadges;
     BttvBadges bttvBadges;
     SeventvBadges seventvBadges;
+    HomiesBadges homiesBadges;
+    FolhinhaBadges folhinhaBadges;
+    FfzApBadges ffzApBadges;
+    DankChatBadges dankChatBadges;
+    ChatsenBadges chatsenBadges;
     HighlightController highlights;
     TwitchBadges twitchBadges;
     BttvEmotes bttvEmotes;
