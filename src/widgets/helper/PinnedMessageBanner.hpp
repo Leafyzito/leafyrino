@@ -81,7 +81,6 @@ private:
 
     std::optional<QDateTime> endsAt_;
     std::optional<QDateTime> pinnedAt_;
-    TwitchChannel *twitchChannel_{};
     QTimer *countdownTimer_{};
 
     std::vector<pajlada::Signals::ScopedConnection> managedConnections_;

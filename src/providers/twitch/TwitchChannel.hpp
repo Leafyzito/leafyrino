@@ -606,6 +606,8 @@ private:
     void cleanUpReplyThreads();
     void showLoginMessage();
     void showAnonymousReadOnlyMessage();
+    void schedulePinnedMessageExpiry();
+    void handlePinnedMessageExpiry();
 
     /// roomIdChanged is called whenever this channel's ID has been changed
     /// This should only happen once per channel, whenever the ID goes from unset to set
@@ -718,6 +720,7 @@ private:
     UniqueAccess<RoomModes> roomModes;
     UniqueAccess<std::optional<PinnedMessage>> currentPin_;
     std::atomic<int> pinnedMessageRefreshFailures_{0};
+    QTimer pinnedMessageExpiryTimer_;
     UniqueAccess<std::optional<PredictionEvent>> activePrediction_;
     std::atomic<bool> predictionFetchInFlight_{false};
     QDateTime lastPredictionRefreshAt_;

@@ -19,6 +19,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
+#include <QtCore/qtestsupport_core.h>
 
 #include <memory>
 #include <vector>
@@ -865,6 +866,81 @@ TEST(TwitchChannel, StalePinnedChatUnpinDoesNotClearNewerPin)
     ASSERT_TRUE(currentPin.has_value());
     EXPECT_EQ(currentPin->pinId, "pin-new");
     EXPECT_EQ(channel.getMessageSnapshot().size(), messageCountBefore);
+}
+
+TEST(TwitchChannel, ExpiredPinIsIgnored)
+{
+    MockApplication app;
+    TwitchChannel channel("pajlada");
+
+    int signalCount = 0;
+    auto connection = channel.pinnedMessageChanged.connect([&signalCount] {
+        signalCount++;
+    });
+
+    TwitchChannel::PinnedMessage pin;
+    pin.pinId = "pin-1";
+    pin.endsAt = QDateTime::currentDateTimeUtc().addSecs(-1);
+    channel.setPinnedMessage(pin);
+
+    EXPECT_FALSE((*channel.accessPinnedMessage()).has_value());
+    EXPECT_EQ(signalCount, 0);
+}
+
+TEST(TwitchChannel, PinIsRemovedOnceWhenItExpires)
+{
+    MockApplication app;
+    TwitchChannel channel("pajlada");
+
+    int signalCount = 0;
+    auto connection = channel.pinnedMessageChanged.connect([&signalCount] {
+        signalCount++;
+    });
+
+    TwitchChannel::PinnedMessage pin;
+    pin.pinId = "pin-1";
+    pin.endsAt = QDateTime::currentDateTimeUtc().addMSecs(200);
+    channel.setPinnedMessage(pin);
+
+    ASSERT_TRUE((*channel.accessPinnedMessage()).has_value());
+    EXPECT_EQ(signalCount, 1);
+
+    EXPECT_TRUE(QTest::qWaitFor(
+        [&] {
+            return !(*channel.accessPinnedMessage()).has_value();
+        },
+        2000));
+    EXPECT_GE(QDateTime::currentDateTimeUtc(), *pin.endsAt);
+    EXPECT_EQ(signalCount, 2);
+
+    // Twitch can still return the pin for a moment after it expired
+    channel.setPinnedMessage(pin);
+    EXPECT_FALSE((*channel.accessPinnedMessage()).has_value());
+    EXPECT_EQ(signalCount, 2);
+}
+
+TEST(TwitchChannel, ExtendedPinOutlivesItsOldExpiry)
+{
+    MockApplication app;
+    TwitchChannel channel("pajlada");
+
+    TwitchChannel::PinnedMessage pin;
+    pin.pinId = "pin-1";
+    pin.endsAt = QDateTime::currentDateTimeUtc().addMSecs(100);
+    channel.setPinnedMessage(pin);
+
+    pin.endsAt = QDateTime::currentDateTimeUtc().addSecs(60);
+    channel.setPinnedMessage(pin);
+    QTest::qWait(300);
+    EXPECT_TRUE((*channel.accessPinnedMessage()).has_value());
+
+    // "Pin Indefinitely" removes the end time
+    pin.endsAt = QDateTime::currentDateTimeUtc().addMSecs(100);
+    channel.setPinnedMessage(pin);
+    pin.endsAt = std::nullopt;
+    channel.setPinnedMessage(pin);
+    QTest::qWait(300);
+    EXPECT_TRUE((*channel.accessPinnedMessage()).has_value());
 }
 
 }  // namespace

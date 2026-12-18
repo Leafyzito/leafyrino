@@ -906,6 +906,13 @@ TwitchChannel::TwitchChannel(const QString &name, bool anonymous)
                          this->syncSendWaitTimer();
                      });
 
+    this->pinnedMessageExpiryTimer_.setSingleShot(true);
+    this->pinnedMessageExpiryTimer_.setTimerType(Qt::PreciseTimer);
+    QObject::connect(&this->pinnedMessageExpiryTimer_, &QTimer::timeout,
+                     &this->lifetimeGuard_, [this] {
+                         this->handlePinnedMessageExpiry();
+                     });
+
     // debugging
 #if 0
     for (int i = 0; i < 1000; i++) {
@@ -2719,6 +2726,13 @@ SharedAccessGuard<const std::optional<TwitchChannel::PinnedMessage>>
 
 void TwitchChannel::setPinnedMessage(std::optional<PinnedMessage> pin)
 {
+    // Twitch can still return a pin for a moment after it expired
+    if (pin && pin->endsAt && pin->endsAt->isValid() &&
+        *pin->endsAt <= QDateTime::currentDateTimeUtc())
+    {
+        pin.reset();
+    }
+
     {
         auto locked = this->currentPin_.access();
         if (!locked->has_value() && !pin.has_value())
@@ -2727,7 +2741,59 @@ void TwitchChannel::setPinnedMessage(std::optional<PinnedMessage> pin)
         }
         *locked = std::move(pin);
     }
+    this->schedulePinnedMessageExpiry();
     this->pinnedMessageChanged.invoke();
+}
+
+void TwitchChannel::schedulePinnedMessageExpiry()
+{
+    this->pinnedMessageExpiryTimer_.stop();
+
+    std::optional<QDateTime> endsAt;
+    {
+        auto locked = this->currentPin_.accessConst();
+        if (locked->has_value())
+        {
+            endsAt = (*locked)->endsAt;
+        }
+    }
+
+    if (!endsAt || !endsAt->isValid())
+    {
+        return;
+    }
+
+    // Timers don't advance while the system sleeps, so check the clock again
+    // every now and then
+    const auto remainingMs = std::clamp<qint64>(
+        QDateTime::currentDateTimeUtc().msecsTo(*endsAt), 0, 30'000);
+    this->pinnedMessageExpiryTimer_.start(static_cast<int>(remainingMs));
+}
+
+void TwitchChannel::handlePinnedMessageExpiry()
+{
+    bool expired = false;
+    {
+        auto locked = this->currentPin_.accessConst();
+        expired = locked->has_value() && (*locked)->endsAt &&
+                  *(*locked)->endsAt <= QDateTime::currentDateTimeUtc();
+    }
+
+    if (!expired)
+    {
+        this->schedulePinnedMessageExpiry();
+        return;
+    }
+
+    this->setPinnedMessage(std::nullopt);
+
+    // Check once in case the pin was extended or replaced
+    QTimer::singleShot(750, &this->lifetimeGuard_, [this] {
+        if (!isAppAboutToQuit())
+        {
+            this->refreshPinnedMessage();
+        }
+    });
 }
 
 void TwitchChannel::refreshPinnedMessage()

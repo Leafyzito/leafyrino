@@ -426,14 +426,12 @@ void PinnedMessageBanner::setPinnedMessage(
         this->endsAt_ = std::nullopt;
         this->pinnedAt_.reset();
         this->countdownTimer_->stop();
-        this->twitchChannel_ = nullptr;
         this->initialLayoutStabilizationQueued_ = false;
         this->setUpdatesEnabled(true);
         this->hide();
         return;
     }
 
-    this->twitchChannel_ = channel;
     if (this->split_ != nullptr)
     {
         this->messageView_->setSourceChannel(this->split_->getChannel());
@@ -1044,18 +1042,10 @@ void PinnedMessageBanner::updateTimer()
     QString countdownStr;
     if (this->endsAt_.has_value())
     {
-        qint64 remaining = now.secsTo(*this->endsAt_);
-        if (remaining <= 0)
-        {
-            countdownStr = "Expired";
-            this->countdownTimer_->stop();
-            if (this->twitchChannel_)
-                this->twitchChannel_->refreshPinnedMessage();
-        }
-        else
-        {
-            countdownStr = formatRemaining(remaining);
-        }
+        // The channel removes the pin once it expires. Round up so that 0:00
+        // isn't shown for the last second.
+        qint64 remainingMs = std::max<qint64>(now.msecsTo(*this->endsAt_), 0);
+        countdownStr = formatRemaining((remainingMs + 999) / 1000);
     }
 
     if ((displayMode == 0 || displayMode == 1) && !timeStr.isEmpty())
