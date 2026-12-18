@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "color": "#ffff0000",
                     "flags": "Username",
                     "link": {
@@ -101,8 +111,8 @@
             "loginName": "testaccount_420",
             "messageText": "username",
             "searchText": "testaccount_420 display-name=테스트계정420 testaccount_420: username ",
-            "timestamp": "2024-09-21T10:54:17Z",
             "timeoutUser": "",
+            "timestamp": "2024-09-21T10:54:17Z",
             "twitchBadgeInfos": {
                 "subscriber": "27"
             },

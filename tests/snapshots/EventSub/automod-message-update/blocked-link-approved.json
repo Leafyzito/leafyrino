@@ -58,7 +58,7 @@
         {
             "channelName": "pajlada",
             "count": 1,
-            "displayName": "",
+            "displayName": "nerixyz",
             "elements": [
                 {
                     "emote": {
@@ -94,7 +94,7 @@
                     ]
                 },
                 {
-                    "color": "Text",
+                    "color": "System",
                     "flags": "Text",
                     "link": {
                         "type": "None",
@@ -109,47 +109,8 @@
                         "a",
                         "message",
                         "for",
-                        "reason:",
-                        "blocked",
-                        "link.",
-                        "Allow",
-                        "will",
-                        "post",
-                        "it",
-                        "in",
-                        "chat.",
-                        ""
-                    ]
-                },
-                {
-                    "color": "#ff00ff00",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModAllow",
-                        "value": "19d067ff-89b5-4790-a720-97599894eb6b"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "Allow"
-                    ]
-                },
-                {
-                    "color": "#ffff0000",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModDeny",
-                        "value": "19d067ff-89b5-4790-a720-97599894eb6b"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "",
-                        "Deny"
+                        "Blocked",
+                        "link."
                     ]
                 },
                 {
@@ -217,7 +178,7 @@
                 {
                     "color": "Text",
                     "fallbackColor": "Text",
-                    "flags": "Text|Mention",
+                    "flags": "Text|Username|Mention",
                     "link": {
                         "type": "None",
                         "value": ""
@@ -233,38 +194,68 @@
                     ]
                 },
                 {
-                    "color": "Text",
+                    "color": "Link",
+                    "flags": "Text",
+                    "link": "https://example.com",
+                    "lowercase": [
+                        "https://example.com"
+                    ],
+                    "original": [
+                        "https://example.com"
+                    ],
+                    "style": "ChatMedium",
+                    "tooltip": "https://example.com",
+                    "trailingSpace": true,
+                    "type": "LinkElement",
+                    "words": [
+                        ""
+                    ]
+                },
+                {
                     "flags": "Text",
                     "link": {
                         "type": "None",
                         "value": ""
                     },
-                    "style": "ChatMedium",
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "LinebreakElement"
+                },
+                {
+                    "color": "System",
+                    "flags": "Text",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "style": "ChatSmall",
                     "tooltip": "",
                     "trailingSpace": true,
                     "type": "TextElement",
                     "words": [
-                        "https://example.com"
+                        "Approved",
+                        "by",
+                        "uint128"
                     ]
                 }
             ],
             "externalBadges": [
             ],
-            "flags": "Highlighted|Disabled|PubSub|AutoMod|AutoModOffendingMessageHeader|AutoModOffendingMessage|EventSub|ModerationAction",
+            "flags": "Highlighted|PubSub|AutoMod|AutoModOffendingMessageHeader|AutoModOffendingMessage|EventSub|ModerationAction",
             "frozen": true,
             "highlightColor": "#7f404040",
             "id": "automod_19d067ff-89b5-4790-a720-97599894eb6b",
             "localizedName": "",
             "loginName": "nerixyz",
-            "messageText": "AutoMod: Held a message for reason: blocked link. Allow will post it in chat. Allow Deny nerixyz: https://example.com",
-            "searchText": "AutoMod: Held a message for reason: blocked link. Allow will post it in chat. Allow Deny nerixyz: https://example.com",
-            "timestamp": "2024-05-14T12:31:47Z",
+            "messageText": "AutoMod: Held a message for Blocked link: https://example.com",
+            "searchText": "pajlada nerixyz https://example.com Blocked link Approved",
             "timeoutUser": "",
+            "timestamp": "2024-05-14T12:31:47Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [
             ],
-            "userID": "",
+            "userID": "129546453",
             "usernameColor": "#ff000000"
         }
     ]

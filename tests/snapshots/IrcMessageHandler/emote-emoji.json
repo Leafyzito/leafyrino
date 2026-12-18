@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "emote": {
                         "images": {
                             "1x": "https://static-cdn.jtvnw.net/badges/v1/5527c58c-fb7d-422d-b71b-f309dcb85cc1/1",
@@ -201,8 +211,8 @@
             "loginName": "pajlada",
             "messageText": "Kappa 😂 Kappa",
             "searchText": "pajlada  pajlada: Kappa 😂 Kappa ",
-            "timestamp": "2022-09-03T11:27:03Z",
             "timeoutUser": "",
+            "timestamp": "2022-09-03T11:27:03Z",
             "twitchBadgeInfos": {
                 "subscriber": "80"
             },

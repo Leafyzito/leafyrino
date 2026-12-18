@@ -676,10 +676,6 @@ private:
         bool isEmoteAdd, const QString &platform, const QString &actor,
         const LiveUpdateEmote &emote,
         const QDateTime &now = QDateTime::currentDateTime());
-    void addOrReplaceLiveUpdatesAddRemove(
-        bool isEmoteAdd, const QString &platform, const QString &actor,
-        const QString &emoteName,
-        const QDateTime &now = QDateTime::currentDateTime());
 
     /**
      * Tries to replace the last emote update message.

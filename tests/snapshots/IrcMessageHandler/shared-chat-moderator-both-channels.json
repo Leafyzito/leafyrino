@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "emote": {
                         "homePage": "https://www.twitch.tv/forsen",
                         "images": {
@@ -168,8 +178,8 @@
             "loginName": "nuuls",
             "messageText": "I'm a mod in the current & shared channel",
             "searchText": "nuuls  nuuls: I'm a mod in the current & shared channel ",
-            "timestamp": "2024-10-22T20:00:37Z",
             "timeoutUser": "",
+            "timestamp": "2024-10-22T20:00:37Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

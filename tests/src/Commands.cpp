@@ -7,12 +7,12 @@
 #include "controllers/commands/CommandContext.hpp"
 #include "controllers/commands/CommandController.hpp"
 #include "controllers/commands/common/ChannelAction.hpp"
+#include "controllers/twitch/LiveController.hpp"
 #include "mocks/BaseApplication.hpp"
 #include "mocks/EmoteController.hpp"
 #include "mocks/Helix.hpp"
 #include "mocks/Logging.hpp"
 #include "mocks/TwitchIrcServer.hpp"
-#include "providers/twitch/PubSubManager.hpp"
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "singletons/Settings.hpp"
@@ -34,6 +34,14 @@ using ::testing::StrictMock;
 
 namespace {
 
+class EmptyLiveController : public ITwitchLiveController
+{
+public:
+    void add(const std::shared_ptr<TwitchChannel> & /*newChannel*/) override
+    {
+    }
+};
+
 class MockApplication : public mock::BaseApplication
 {
 public:
@@ -41,7 +49,6 @@ public:
         : windowManager(this->args, this->paths_, this->settings, this->theme,
                         this->fonts)
         , commands(this->paths_)
-        , pubSub("wss://127.0.0.1:9050")
     {
     }
 
@@ -75,18 +82,18 @@ public:
         return &this->chatLogger;
     }
 
-    PubSub *getTwitchPubSub() override
+    ITwitchLiveController *getTwitchLiveController() override
     {
-        return &this->pubSub;
+        return &this->liveController;
     }
 
     mock::EmptyLogging chatLogger;
+    EmptyLiveController liveController;
     AccountController accounts;
     WindowManager windowManager;
     CommandController commands;
     mock::MockTwitchIrcServer twitch;
     mock::EmoteController emotes;
-    PubSub pubSub;
 };
 
 }  // namespace
@@ -856,6 +863,12 @@ TEST(Commands, parseUnbanActions)
 
 TEST(Commands, E2E)
 {
+    StrictMock<mock::Helix> mockHelix;
+    // the channel reloads its badges when the account changes. the order
+    // relative to the other requests doesn't matter
+    EXPECT_CALL(mockHelix, getChannelBadges(QString("11148817"), _, _))
+        .Times(1);
+
     ::testing::InSequence seq;
     MockApplication app;
 
@@ -894,7 +907,6 @@ TEST(Commands, E2E)
         std::make_shared<TwitchChannel>("pajlada");
     channel->setRoomId("11148817");
 
-    StrictMock<mock::Helix> mockHelix;
     initializeHelix(&mockHelix);
 
     EXPECT_CALL(mockHelix, update).Times(1);

@@ -33,11 +33,11 @@
 #include "providers/seventv/SeventvPersonalEmotes.hpp"
 #include "providers/twitch/api/Helix.hpp"
 #include "providers/twitch/ChannelPointReward.hpp"
-#include "providers/twitch/PubSubManager.hpp"
 #include "providers/twitch/TwitchAccount.hpp"
 #include "providers/twitch/TwitchBadge.hpp"
 #include "providers/twitch/TwitchBadges.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
+#include "singletons/WindowManager.hpp"
 #include "Test.hpp"
 #include "util/IrcHelpers.hpp"
 #include "util/VectorMessageSink.hpp"
@@ -83,6 +83,8 @@ public:
 
     MockApplication(const QString &settingsData)
         : mock::BaseApplication(settingsData, /*runMigrations*/ true)
+        , windowManager(this->args, this->paths_, this->settings, this->theme,
+                        this->fonts)
         , highlights(this->settings, &this->accounts)
     {
     }
@@ -137,6 +139,11 @@ public:
         return &this->homiesBadges;
     }
 
+    WindowManager *getWindows() override
+    {
+        return &this->windowManager;
+    }
+
     HighlightController *getHighlights() override
     {
         return &this->highlights;
@@ -182,11 +189,6 @@ public:
         return &this->sound;
     }
 
-    PubSub *getTwitchPubSub() override
-    {
-        return &this->pubSub;
-    }
-
     FfzApBadges *getFfzApBadges() override
     {
         return &this->ffzApBadges;
@@ -214,6 +216,7 @@ public:
     SeventvBadges seventvBadges;
     FolhinhaBadges folhinhaBadges;
     HomiesBadges homiesBadges;
+    WindowManager windowManager;
     HighlightController highlights;
     SeventvPersonalEmotes personalEmotes;
     BttvEmotes bttvEmotes;
@@ -222,7 +225,6 @@ public:
     TwitchBadges twitchBadges;
     mock::EmptyLinkResolver linkResolver;
     NullBackend sound;
-    PubSub pubSub{u"wss://127.0.0.1:9050"_s};
     FfzApBadges ffzApBadges;
     DankChatBadges dankChatBadges;
     ChatsenBadges chatsenBadges;
@@ -840,6 +842,49 @@ TEST_P(TestIrcMessageHandlerP, CloneElements)
                 << QJsonDocument(clonedObj).toJson();
         }
     }
+}
+
+TEST(IrcMessageHandler, ClientDetection)
+{
+    using Status = Message::ClientDetectionStatus;
+
+    MockApplication app;
+    auto channel = std::make_shared<TwitchChannel>("pajlada");
+
+    const auto detect = [&](const QByteArray &nonceTag) {
+        const QByteArray raw =
+            "@" + nonceTag +
+            "tmi-sent-ts=1726662938032;id=87af876f-5591-4a63-924f-46f465ecd3c4;"
+            "room-id=11148817;user-id=129546453;display-name=nerixyz;badges=;"
+            "badge-info=;flags=;user-type=;emotes= "
+            ":nerixyz!nerixyz@nerixyz.tmi.twitch.tv PRIVMSG #pajlada :hi";
+        auto *ircMessage = Communi::IrcMessage::fromData(raw, nullptr);
+        VectorMessageSink sink;
+        IrcMessageHandler::parseMessageInto(ircMessage, sink, channel.get());
+        delete ircMessage;
+        EXPECT_EQ(sink.messages().size(), 1);
+        return sink.messages().empty() ? Status::Unknown
+                                       : sink.messages()[0]->clientDetection;
+    };
+
+    EXPECT_EQ(detect(""), Status::Unknown);
+    EXPECT_EQ(detect("client-nonce=9e118ff9b63fbbeea66520f37929685d;"),
+              Status::Web);
+    EXPECT_EQ(detect("client-nonce=3ece90ea-9aaa-4634-bf3a-0105185da505;"),
+              Status::Android);
+    EXPECT_EQ(detect("client-nonce=3ECE90EA-9AAA-4634-BF3A-0105185DA505;"),
+              Status::IOS);
+    EXPECT_EQ(detect("client-nonce=k3j9x0zq1a;"), Status::MobileNew);
+
+    // mixed case, not a v4 uuid, not hex, uppercase, wrong length
+    EXPECT_EQ(detect("client-nonce=3ECE90EA-9aaa-4634-bf3a-0105185da505;"),
+              Status::Abnormal);
+    EXPECT_EQ(detect("client-nonce=3ece90ea-9aaa-1634-bf3a-0105185da505;"),
+              Status::Abnormal);
+    EXPECT_EQ(detect("client-nonce=9e118ff9b63fbbeea66520f37929685z;"),
+              Status::Abnormal);
+    EXPECT_EQ(detect("client-nonce=K3J9X0ZQ1A;"), Status::Abnormal);
+    EXPECT_EQ(detect("client-nonce=hello;"), Status::Abnormal);
 }
 
 TEST(IrcMessageHandler, DuplicateChannelPointRewardIrcMessageIgnored)

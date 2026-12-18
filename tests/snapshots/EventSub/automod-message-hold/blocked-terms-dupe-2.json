@@ -237,7 +237,7 @@
         {
             "channelName": "pajlada",
             "count": 1,
-            "displayName": "",
+            "displayName": "pajlada",
             "elements": [
                 {
                     "emote": {
@@ -273,7 +273,7 @@
                     ]
                 },
                 {
-                    "color": "Text",
+                    "color": "System",
                     "flags": "Text",
                     "link": {
                         "type": "None",
@@ -288,51 +288,12 @@
                         "a",
                         "message",
                         "for",
-                        "reason:",
-                        "matches",
+                        "Matched",
                         "2",
                         "blocked",
                         "terms",
-                        "\"blockedterm1\",",
-                        "\"CMONBRUH\".",
-                        "Allow",
-                        "will",
-                        "post",
-                        "it",
-                        "in",
-                        "chat.",
-                        ""
-                    ]
-                },
-                {
-                    "color": "#ff00ff00",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModAllow",
-                        "value": "62e2a830-f05b-43e6-8fbd-6cab264ab2a7"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "Allow"
-                    ]
-                },
-                {
-                    "color": "#ffff0000",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModDeny",
-                        "value": "62e2a830-f05b-43e6-8fbd-6cab264ab2a7"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "",
-                        "Deny"
+                        "\"CMONBRUH\",",
+                        "\"blockedterm1\"."
                     ]
                 },
                 {
@@ -400,7 +361,7 @@
                 {
                     "color": "Text",
                     "fallbackColor": "Text",
-                    "flags": "Text|Mention",
+                    "flags": "Text|Username|Mention",
                     "link": {
                         "type": "None",
                         "value": ""
@@ -439,6 +400,32 @@
                         "cmonbruh",
                         "blockedterm1"
                     ]
+                },
+                {
+                    "flags": "Text",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "LinebreakElement"
+                },
+                {
+                    "color": "System",
+                    "flags": "Text",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "style": "ChatSmall",
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TextElement",
+                    "words": [
+                        "Read",
+                        "only"
+                    ]
                 }
             ],
             "externalBadges": [
@@ -446,18 +433,32 @@
             "flags": "Highlighted|PubSub|AutoMod|AutoModOffendingMessageHeader|AutoModOffendingMessage|AutoModBlockedTerm|EventSub|ModerationAction",
             "frozen": true,
             "highlightColor": "#7f404040",
+            "highlightMatches": [
+                {
+                    "length": 26,
+                    "pattern": "CMONBRUH cmonBruh CMONbruh",
+                    "ruleName": "Twitch AutoMod<br>Blocked term<br>Shared from #testaccount_420",
+                    "start": 80
+                },
+                {
+                    "length": 43,
+                    "pattern": "blockedterm1 cmonBruh cmonbruh blockedterm1",
+                    "ruleName": "Twitch AutoMod<br>Blocked term<br>Shared from #testaccount_420",
+                    "start": 127
+                }
+            ],
             "id": "automod_62e2a830-f05b-43e6-8fbd-6cab264ab2a7",
             "localizedName": "",
             "loginName": "pajlada",
-            "messageText": "AutoMod: Held a message for reason: matches 2 blocked terms \"blockedterm1\", \"CMONBRUH\". Allow will post it in chat. Allow Deny pajlada: CMONBRUH cmonBruh CMONbruh NaM FootBall 😂 foo blockedterm1 cmonBruh cmonbruh blockedterm1",
-            "searchText": "AutoMod: Held a message for reason: matches 2 blocked terms \"blockedterm1\", \"CMONBRUH\". Allow will post it in chat. Allow Deny pajlada: CMONBRUH cmonBruh CMONbruh NaM FootBall 😂 foo blockedterm1 cmonBruh cmonbruh blockedterm1",
-            "timestamp": "2024-05-14T12:31:47Z",
+            "messageText": "AutoMod: Held a message for Matched 2 blocked terms \"CMONBRUH\", \"blockedterm1\": CMONBRUH cmonBruh CMONbruh NaM FootBall 😂 foo blockedterm1 cmonBruh cmonbruh blockedterm1",
+            "searchText": "pajlada pajlada CMONBRUH cmonBruh CMONbruh NaM FootBall 😂 foo blockedterm1 cmonBruh cmonbruh blockedterm1 Matched 2 blocked terms \"CMONBRUH\", \"blockedterm1\" Read only",
             "timeoutUser": "",
+            "timestamp": "2024-05-14T12:31:47Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [
             ],
-            "userID": "",
+            "userID": "11148817",
             "usernameColor": "#ff000000"
         }
     ]

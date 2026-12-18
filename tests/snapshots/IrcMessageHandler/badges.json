@@ -151,7 +151,9 @@
                     "emote": {
                         "id": "https://chatterino.com/betterttv/test.png",
                         "images": {
-                            "1x": "https://chatterino.com/betterttv/test.png"
+                            "1x": "https://chatterino.com/betterttv/test.png",
+                            "2x": "https://chatterino.com/betterttv/test.png",
+                            "3x": "https://chatterino.com/betterttv/test.png"
                         },
                         "name": "betterttv:pro",
                         "tooltip": "BTTV Pro"
@@ -243,8 +245,8 @@
             "loginName": "badgy",
             "messageText": "badge",
             "searchText": "badgy  badgy: badge ",
-            "timestamp": "2024-09-19T16:40:56Z",
             "timeoutUser": "",
+            "timestamp": "2024-09-19T16:40:56Z",
             "twitchBadgeInfos": {
                 "subscriber": "27"
             },

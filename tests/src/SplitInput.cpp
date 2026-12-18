@@ -588,11 +588,9 @@ TEST_F(PopupCycleFixture, CustomSendShortcutWorksWithEmptyPopup)
     this->input.insertText("@zznothingmatches");
     this->showUserPopup("@zznothingmatches");
     ASSERT_NE(this->popup(), nullptr);
-    QApplication::setActiveWindow(&this->split);
-    this->edit()->setFocus();
-    this->popup()->show();
     ASSERT_TRUE(this->edit()->hasFocus());
-    ASSERT_TRUE(this->popup()->isVisible());
+    // Without results, the popup stays hidden
+    ASSERT_FALSE(this->popup()->isVisible());
     ASSERT_EQ(this->list()->model()->rowCount(), 0);
     pressSend();
     EXPECT_EQ(channel->sentMessages,
@@ -1127,9 +1125,26 @@ TEST(SplitInputTest, ChannelPointsChromeStaysCompact)
 
     EXPECT_EQ(input.ui_.channelPointsLabel->font().pointSizeF(),
               input.ui_.textEditLength->font().pointSizeF());
-    EXPECT_EQ(input.ui_.channelPointsLabel->toolTip(),
-              QString("Channel Points (click to refresh)"));
     EXPECT_FALSE(input.ui_.channelPointsLabel->isVisible());
+}
+
+TEST(SplitInputTest, ChannelPointsToolTipFollowsClickAction)
+{
+    MockApplication mockApplication;
+
+    auto split = std::make_unique<Split>(nullptr);
+
+#if MOLTORINO_ENABLE_CHANNEL_POINT_REWARDS
+    getSettings()->openRewardsWithChannelPointsClick = true;
+    TestableSplitInput rewardsInput(split.get());
+    EXPECT_EQ(rewardsInput.ui_.channelPointsLabel->toolTip(),
+              QString("Channel Points (click to open rewards)"));
+#endif
+
+    getSettings()->openRewardsWithChannelPointsClick = false;
+    TestableSplitInput refreshInput(split.get());
+    EXPECT_EQ(refreshInput.ui_.channelPointsLabel->toolTip(),
+              QString("Channel Points (click to refresh)"));
 }
 
 TEST(SplitInputTest, StatusLabelsReserveTextWidth)

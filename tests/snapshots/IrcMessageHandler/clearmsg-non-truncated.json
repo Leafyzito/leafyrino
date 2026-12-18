@@ -2,7 +2,7 @@
     "input": "@tmi-sent-ts=1757929420105;room-id=111448817;target-msg-id=862716db-9a7c-4563-8480-af799769ae81;rm-received-ts=1757929420186;login=kooby_ :tmi.twitch.tv CLEARMSG #pajlada sup",
     "output": [
         {
-            "channelName": "",
+            "channelName": "pajlada",
             "count": 1,
             "displayName": "",
             "elements": [
@@ -106,8 +106,8 @@
             "loginName": "",
             "messageText": "A message from kooby_ was deleted: sup",
             "searchText": "A message from kooby_ was deleted: sup",
+            "timeoutUser": "kooby_",
             "timestamp": "",
-            "timeoutUser": "msg:862716db-9a7c-4563-8480-af799769ae81",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

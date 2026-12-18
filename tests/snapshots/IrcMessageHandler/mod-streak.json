@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "emote": {
                         "images": {
                             "1x": "https://static-cdn.jtvnw.net/badges/v1/3267646d-33f0-4b17-b3df-f923a41db1d0/1",
@@ -92,7 +102,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "JCRouzer"
+                        "value": "jcrouzer"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -162,8 +172,8 @@
             "loginName": "jcrouzer",
             "messageText": "I don't know what this looks like but new thing to celebrate the indentured servitude! I'm celebrating my 18 month Mod Anniversary!",
             "searchText": "jcrouzer  jcrouzer: I don't know what this looks like but new thing to celebrate the indentured servitude! I'm celebrating my 18 month Mod Anniversary! ",
-            "timestamp": "2026-05-30T09:44:34Z",
             "timeoutUser": "",
+            "timestamp": "2026-05-30T09:44:34Z",
             "twitchBadgeInfos": {
                 "subscriber": "20"
             },
@@ -257,8 +267,8 @@
             "loginName": "",
             "messageText": "JCRouzer has been a moderator for 18 months!",
             "searchText": "JCRouzer has been a moderator for 18 months!",
-            "timestamp": "",
             "timeoutUser": "",
+            "timestamp": "",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

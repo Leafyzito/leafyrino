@@ -155,12 +155,10 @@ bool runLuaTest(const QString &category, const QString &entry,
     auto pfn = loadResult.get<sol::protected_function>();
     pfn.set_error_handler(lua["debug"]["traceback"]);
     auto pfr = pfn.call();
-    EXPECT_TRUE(pfr.valid());
     if (!pfr.valid())
     {
-        qDebug().noquote() << "Test" << entry << "failed:";
         sol::error err = pfr;
-        qDebug().noquote() << err.what();
+        ADD_FAILURE() << "Test " << entry << " failed: " << err.what();
         return false;
     }
     return true;
@@ -902,13 +900,24 @@ TEST_F(PluginTest, MessageElementFlag)
 
     const char *VALUES = "AlwaysShow=0x2000000,"
                          "AnnouncementHeader=0x8000000000,"
+                         "AutoModReviewExpanded=0x40000000,"
+                         "BadgeBadgeHQ=0x800000000000,"
+                         "BadgeBluzyrino=0x200000000000,"
                          "BadgeBttv=0x40,"
                          "BadgeChannelAuthority=0x8000,"
+                         "BadgeChatsen=0x100000000000,"
                          "BadgeChatterino=0x40000,"
+                         "BadgeDankChat=0x40000000000,"
                          "BadgeFfz=0x80000,"
+                         "BadgeFfzAp=0x80000000000,"
                          "BadgeFolhinha=0x4000000000000000,"
                          "BadgeGlobalAuthority=0x2000,"
                          "BadgeHomies=0x2000000000000000,"
+                         "BadgeHomiesCustom=0x800000000,"
+                         "BadgeHomiesSupporter=0x80,"
+                         "BadgeJilChat=0x400000000000,"
+                         "BadgeLimerino=0x1000000000000,"
+                         "BadgeMoltorino=0x400000000,"
                          "BadgePredictions=0x4000,"
                          "BadgeSevenTV=0x1000000000,"
                          "BadgeSharedChannel=0x2000000000,"
@@ -932,6 +941,7 @@ TEST_F(PluginTest, MessageElementFlag)
                          "ModeratorTools=0x400000,"
                          "PlatformBadgeAlways=0x8000000000000,"
                          "PlatformBadgeIfUnselected=0x10000000000000,"
+                         "RepeatedMessageCounter=0x10000000,"
                          "RepliedMessage=0x100000000,"
                          "ReplyButton=0x200000000,"
                          "SubscriptionHeader=0x10000000000,"
@@ -968,7 +978,8 @@ TEST_F(PluginTest, ChannelType)
                          "TwitchLive,"
                          "TwitchMentions,"
                          "TwitchWatching,"
-                         "TwitchWhispers";
+                         "TwitchWhispers,"
+                         "YouTube";
 
     std::string got = (*this->lua)["out"];
     ASSERT_EQ(got, VALUES);

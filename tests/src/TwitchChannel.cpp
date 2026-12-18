@@ -6,12 +6,13 @@
 
 #include "controllers/accounts/AccountController.hpp"
 #include "controllers/highlights/HighlightController.hpp"
+#include "messages/Emote.hpp"
 #include "messages/Message.hpp"
+#include "messages/MessageBuilder.hpp"
 #include "mocks/BaseApplication.hpp"
 #include "mocks/Logging.hpp"
 #include "mocks/TwitchIrcServer.hpp"
 #include "providers/twitch/ChannelPointReward.hpp"
-#include "providers/twitch/PubSubManager.hpp"
 #include "Test.hpp"
 
 #include <QDateTime>
@@ -56,7 +57,12 @@ TEST(TwitchChannel, LiveUpdateGrouping)
     LiveUpdateApplication app;
     auto channel = std::make_shared<TwitchChannel>("testchannel");
     const auto addEmote = [&](const QString &name, const QDateTime &time) {
-        channel->addOrReplaceLiveUpdatesAddRemove(true, "BTTV", {}, name, time);
+        channel->addOrReplaceLiveUpdatesAddRemove(
+            true, "BTTV", {},
+            LiveUpdateEmote{
+                std::make_shared<const Emote>(Emote{.name = {name}}),
+            },
+            time);
     };
     const auto time =
         QDateTime::fromString("1984-04-20T21:37:00Z", Qt::ISODate);
@@ -183,7 +189,6 @@ class MockApplication : public mock::BaseApplication
 public:
     MockApplication()
         : highlights(this->settings, &this->accounts)
-        , pubSub("wss://127.0.0.1:9050")
     {
     }
 
@@ -207,16 +212,10 @@ public:
         return &this->highlights;
     }
 
-    PubSub *getTwitchPubSub() override
-    {
-        return &this->pubSub;
-    }
-
     mock::EmptyLogging logging;
     mock::MockTwitchIrcServer twitch;
     AccountController accounts;
     HighlightController highlights;
-    PubSub pubSub;
 };
 
 QJsonObject makeChannelPointRedemption(QString redemptionId,

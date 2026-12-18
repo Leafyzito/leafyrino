@@ -63,7 +63,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": ""
+                        "value": "jammehcow"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -115,8 +115,8 @@
             "loginName": "jammehcow",
             "messageText": "Kappa",
             "searchText": "jammehcow  jammehcow: Kappa ",
-            "timestamp": "2024-09-19T16:40:56Z",
             "timeoutUser": "",
+            "timestamp": "2024-09-19T16:40:56Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

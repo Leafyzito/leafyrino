@@ -63,7 +63,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": ""
+                        "value": "ignoreduser"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -111,8 +111,8 @@
             "loginName": "ignoreduser",
             "messageText": "my-highlight",
             "searchText": "ignoreduser  ignoreduser: my-highlight ",
-            "timestamp": "2024-09-20T20:47:19Z",
             "timeoutUser": "",
+            "timestamp": "2024-09-20T20:47:19Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

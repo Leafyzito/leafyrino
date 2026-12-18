@@ -122,21 +122,6 @@
                     "words": [
                         "BajLada"
                     ]
-                },
-                {
-                    "color": "System",
-                    "flags": "Text",
-                    "link": {
-                        "type": "None",
-                        "value": ""
-                    },
-                    "style": "ChatMedium",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "."
-                    ]
                 }
             ],
             "externalBadges": [
@@ -146,10 +131,10 @@
             "id": "",
             "localizedName": "",
             "loginName": "pajlada",
-            "messageText": "pajlada canceled the raid to bajlada. ",
-            "searchText": "pajlada canceled the raid to bajlada. ",
-            "timestamp": "2024-05-14T12:31:47Z",
+            "messageText": "pajlada canceled the raid to bajlada",
+            "searchText": "pajlada canceled the raid to bajlada",
             "timeoutUser": "",
+            "timestamp": "2024-05-14T12:31:47Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

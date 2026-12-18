@@ -102,7 +102,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "SnoopyTheBot"
+                        "value": "snoopythebot"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -150,8 +150,8 @@
             "loginName": "snoopythebot",
             "messageText": "-$5",
             "searchText": "snoopythebot  snoopythebot: -$5 ",
-            "timestamp": "2022-09-30T02:46:14Z",
             "timeoutUser": "",
+            "timestamp": "2022-09-30T02:46:14Z",
             "twitchBadgeInfos": {
                 "subscriber": "3"
             },

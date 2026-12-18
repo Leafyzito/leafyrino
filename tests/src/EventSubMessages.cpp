@@ -10,6 +10,7 @@
 #include "lib/Snapshot.hpp"
 #include "messages/Message.hpp"
 #include "mocks/BaseApplication.hpp"
+#include "mocks/LinkResolver.hpp"
 #include "mocks/Logging.hpp"
 #include "mocks/TwitchIrcServer.hpp"
 #include "providers/twitch/eventsub/Connection.hpp"
@@ -17,6 +18,7 @@
 #include "util/QCompareTransparent.hpp"
 
 #include <QString>
+#include <QtCore/qtestsupport_core.h>
 
 using namespace chatterino;
 using namespace literals;
@@ -239,11 +241,17 @@ public:
         return &this->autoModReview;
     }
 
+    ILinkResolver *getLinkResolver() override
+    {
+        return &this->linkResolver;
+    }
+
     mock::EmptyLogging logging;
     mock::MockTwitchIrcServer twitch;
     AccountController accounts;
     HighlightController highlights;
     automod::AutoModReviewController autoModReview;
+    mock::EmptyLinkResolver linkResolver;
 };
 
 std::shared_ptr<TwitchChannel> makeMockTwitchChannel(const QString &name)
@@ -368,6 +376,13 @@ TEST_P(TestEventSubMessagesP, Run)
         auto ec = sess->handleMessage(json);
         ASSERT_FALSE(ec.failed())
             << ec.what() << ec.message() << ec.location().to_string();
+    }
+
+    // Unvip messages are delayed and dropped if the same user was just modded,
+    // so these snapshots wait and use their own users
+    if (const auto waitMs = snapshot->param("waitMs").toInt(); waitMs > 0)
+    {
+        QTest::qWait(waitMs);
     }
 
     auto messages = mainChannel->getMessageSnapshot();

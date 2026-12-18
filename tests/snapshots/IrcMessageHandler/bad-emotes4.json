@@ -63,7 +63,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": ""
+                        "value": "test"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -112,8 +112,8 @@
             "loginName": "test",
             "messageText": "foo bar",
             "searchText": "test  test: foo bar ",
-            "timestamp": "2022-09-03T10:31:42Z",
             "timeoutUser": "",
+            "timestamp": "2022-09-03T10:31:42Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

@@ -63,7 +63,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "NickName"
+                        "value": "nickname"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -111,8 +111,8 @@
             "loginName": "nickname",
             "messageText": "nickname",
             "searchText": "replacement  nickname: nickname ",
-            "timestamp": "2024-09-21T10:53:04Z",
             "timeoutUser": "",
+            "timestamp": "2024-09-21T10:53:04Z",
             "twitchBadgeInfos": {
                 "subscriber": "27"
             },

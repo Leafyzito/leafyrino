@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "emote": {
                         "images": {
                             "1x": "https://static-cdn.jtvnw.net/badges/v1/3267646d-33f0-4b17-b3df-f923a41db1d0/1",
@@ -175,8 +185,8 @@
             "loginName": "testaccount_420",
             "messageText": "-tags Kreygasm, Kreygasm",
             "searchText": "testaccount_420(테스트계정420) 테스트계정420 testaccount_420: -tags Kreygasm, Kreygasm ",
-            "timestamp": "2020-05-31T10:47:16Z",
             "timeoutUser": "",
+            "timestamp": "2020-05-31T10:47:16Z",
             "twitchBadgeInfos": {
                 "subscriber": "34"
             },

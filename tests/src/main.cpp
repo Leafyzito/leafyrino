@@ -14,6 +14,7 @@
 #include <QLocale>
 #include <QLoggingCategory>
 #include <QtConcurrent>
+#include <QThreadPool>
 #include <QTimer>
 
 #include <chrono>
@@ -63,6 +64,8 @@ int main(int argc, char **argv)
         auto res = RUN_ALL_TESTS();
 
         chatterino::NetworkManager::deinit();
+        // images are decoded here, which can't outlive the QApplication
+        QThreadPool::globalInstance()->waitForDone();
 
         settingsDir.remove();
 

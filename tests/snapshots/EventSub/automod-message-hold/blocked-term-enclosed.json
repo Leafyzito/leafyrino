@@ -46,7 +46,7 @@
         {
             "channelName": "pajlada",
             "count": 1,
-            "displayName": "",
+            "displayName": "nerixyz",
             "elements": [
                 {
                     "emote": {
@@ -82,7 +82,7 @@
                     ]
                 },
                 {
-                    "color": "Text",
+                    "color": "System",
                     "flags": "Text",
                     "link": {
                         "type": "None",
@@ -97,50 +97,11 @@
                         "a",
                         "message",
                         "for",
-                        "reason:",
-                        "matches",
+                        "Matched",
                         "1",
                         "blocked",
                         "term",
-                        "\"🍋‍🟩blockedterm😂\".",
-                        "Allow",
-                        "will",
-                        "post",
-                        "it",
-                        "in",
-                        "chat.",
-                        ""
-                    ]
-                },
-                {
-                    "color": "#ff00ff00",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModAllow",
-                        "value": "0cbb6e48-1606-46c6-b1ac-c97626e1c5cb"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "Allow"
-                    ]
-                },
-                {
-                    "color": "#ffff0000",
-                    "flags": "Text",
-                    "link": {
-                        "type": "AutoModDeny",
-                        "value": "0cbb6e48-1606-46c6-b1ac-c97626e1c5cb"
-                    },
-                    "style": "ChatMediumBold",
-                    "tooltip": "",
-                    "trailingSpace": true,
-                    "type": "TextElement",
-                    "words": [
-                        "",
-                        "Deny"
+                        "\"🍋‍🟩blockedterm😂\"."
                     ]
                 },
                 {
@@ -208,7 +169,7 @@
                 {
                     "color": "Text",
                     "fallbackColor": "Text",
-                    "flags": "Text|Mention",
+                    "flags": "Text|Username|Mention",
                     "link": {
                         "type": "None",
                         "value": ""
@@ -239,6 +200,32 @@
                         "😂",
                         "🍋‍🟩blockedterm😂"
                     ]
+                },
+                {
+                    "flags": "Text",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "LinebreakElement"
+                },
+                {
+                    "color": "System",
+                    "flags": "Text",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "style": "ChatSmall",
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TextElement",
+                    "words": [
+                        "Read",
+                        "only"
+                    ]
                 }
             ],
             "externalBadges": [
@@ -246,18 +233,26 @@
             "flags": "Highlighted|PubSub|AutoMod|AutoModOffendingMessageHeader|AutoModOffendingMessage|AutoModBlockedTerm|EventSub|ModerationAction",
             "frozen": true,
             "highlightColor": "#7f404040",
+            "highlightMatches": [
+                {
+                    "length": 18,
+                    "pattern": "🍋‍🟩blockedterm😂",
+                    "ruleName": "Twitch AutoMod<br>Blocked term<br>Shared from #uint128",
+                    "start": 79
+                }
+            ],
             "id": "automod_0cbb6e48-1606-46c6-b1ac-c97626e1c5cb",
             "localizedName": "",
             "loginName": "nerixyz",
-            "messageText": "AutoMod: Held a message for reason: matches 1 blocked term \"🍋‍🟩blockedterm😂\". Allow will post it in chat. Allow Deny nerixyz: 😂 😂 🍋‍🟩blockedterm😂",
-            "searchText": "AutoMod: Held a message for reason: matches 1 blocked term \"🍋‍🟩blockedterm😂\". Allow will post it in chat. Allow Deny nerixyz: 😂 😂 🍋‍🟩blockedterm😂",
-            "timestamp": "2024-05-14T12:31:47Z",
+            "messageText": "AutoMod: Held a message for Matched 1 blocked term \"🍋‍🟩blockedterm😂\": 😂 😂 🍋‍🟩blockedterm😂",
+            "searchText": "pajlada nerixyz 😂 😂 🍋‍🟩blockedterm😂 Matched 1 blocked term \"🍋‍🟩blockedterm😂\" Read only",
             "timeoutUser": "",
+            "timestamp": "2024-05-14T12:31:47Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [
             ],
-            "userID": "",
+            "userID": "129546453",
             "usernameColor": "#ff000000"
         }
     ]

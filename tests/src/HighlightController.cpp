@@ -534,6 +534,46 @@ TEST_F(HighlightControllerTest, LoggedInAndConfigured)
     this->runTests(tests);
 }
 
+TEST_F(HighlightControllerTest, YourUsernamePerPlatform)
+{
+    configure(SETTINGS_DEFAULT, false, true, true);
+
+    Message message;
+    filters::RunContext ctx{
+        .message = message,
+        .channel = nullptr,
+    };
+
+    const auto matches = [&](const QString &text, MessagePlatform platform) {
+        return this->mockApplication->getHighlights()
+            ->check({
+                .args = {},
+                .twitchBadges = {},
+                .senderName = "forsen",
+                .originalMessage = text,
+                .messageFlags = {},
+                .self = false,
+                .runContext = ctx,
+                .platform = platform,
+            })
+            .first;
+    };
+
+    // there's no YouTube account, so the Twitch name is used there
+    EXPECT_TRUE(matches("hi testaccount_420", MessagePlatform::AnyOrTwitch));
+    EXPECT_TRUE(matches("hi testaccount_420", MessagePlatform::YouTube));
+    // not logged in on Kick
+    EXPECT_FALSE(matches("hi testaccount_420", MessagePlatform::Kick));
+
+    for (const auto platform :
+         {MessagePlatform::AnyOrTwitch, MessagePlatform::Kick,
+          MessagePlatform::YouTube})
+    {
+        EXPECT_FALSE(matches("hi everyone", platform))
+            << static_cast<int>(platform);
+    }
+}
+
 TEST_F(HighlightControllerTest, AnonEmpty)
 {
     configure(SETTINGS_ANON_EMPTY, true, true, true);

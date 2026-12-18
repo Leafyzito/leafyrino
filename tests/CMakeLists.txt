@@ -32,7 +32,6 @@ set(test_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/src/BttvLiveUpdates.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Updates.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Filters.cpp
-    ${CMAKE_CURRENT_LIST_DIR}/src/FolhinhaBadges.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/LinkParser.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/InputCompletion.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/XDGDesktopFile.cpp
@@ -88,6 +87,15 @@ set(test_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/src/controllers/plugins/PluginTestApp.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/controllers/plugins/LuaUtilitiesTest.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Contributors.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/Markdown.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/RepeatedMessageDetector.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/ClientPredicate.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/PinCommand.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/SeventvHiddenPaint.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/TranslationRequest.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/CommandUsage.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/ChatColorCycler.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/ChannelPointsChartStore.cpp
     # Add your new file above this line!
 
     ${CMAKE_CURRENT_LIST_DIR}/src/lib/Snapshot.cpp

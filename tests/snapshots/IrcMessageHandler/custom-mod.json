@@ -49,6 +49,16 @@
                     "type": "TimestampElement"
                 },
                 {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
+                },
+                {
                     "emote": {
                         "images": {
                             "1x": "https://chatterino.com/ffz-mod1x.png"
@@ -118,8 +128,8 @@
             "loginName": "testaccount_420",
             "messageText": "foo",
             "searchText": "testaccount_420(테스트계정420) 테스트계정420 testaccount_420: foo ",
-            "timestamp": "2020-05-31T10:47:16Z",
             "timeoutUser": "",
+            "timestamp": "2020-05-31T10:47:16Z",
             "twitchBadgeInfos": {
                 "subscriber": "34"
             },

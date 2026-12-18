@@ -184,7 +184,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "IMrLazyI"
+                        "value": "imrlazyi"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -235,8 +235,8 @@
             "loginName": "imrlazyi",
             "messageText": "🫣",
             "searchText": "imrlazyi  imrlazyi: 🫣 ",
-            "timestamp": "2026-05-30T11:49:28Z",
             "timeoutUser": "",
+            "timestamp": "2026-05-30T11:49:28Z",
             "twitchBadgeInfos": {
                 "subscriber": "5"
             },

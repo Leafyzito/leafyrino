@@ -3154,18 +3154,6 @@ void TwitchChannel::updateSeventvData(const QString &newUserID,
     });
 }
 
-void TwitchChannel::addOrReplaceLiveUpdatesAddRemove(bool isEmoteAdd,
-                                                     const QString &platform,
-                                                     const QString &actor,
-                                                     const QString &emoteName,
-                                                     const QDateTime &now)
-{
-    LiveUpdateEmote emote;
-    emote.name = emoteName;
-    this->addOrReplaceLiveUpdatesAddRemove(isEmoteAdd, platform, actor, emote,
-                                           now);
-}
-
 void TwitchChannel::addOrReplaceLiveUpdatesAddRemove(
     bool isEmoteAdd, const QString &platform, const QString &actor,
     const LiveUpdateEmote &emote, const QDateTime &now)

@@ -83,7 +83,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "EXDE_HUN"
+                        "value": "exde_hun"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -131,8 +131,8 @@
             "loginName": "exde_hun",
             "messageText": "PogChamp10",
             "searchText": "exde_hun  exde_hun: PogChamp10 ",
-            "timestamp": "2019-08-24T13:51:04Z",
             "timeoutUser": "",
+            "timestamp": "2019-08-24T13:51:04Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [

@@ -66,8 +66,8 @@
             "loginName": "",
             "messageText": "Chat has been cleared by a moderator. (4 times) ",
             "searchText": "Chat has been cleared by a moderator. (4 times) ",
-            "timestamp": "2025-01-12T10:41:54Z",
             "timeoutUser": "",
+            "timestamp": "2025-01-12T10:41:54Z",
             "twitchBadgeInfos": {
             },
             "twitchBadges": [
@@ -121,6 +121,16 @@
                     "tooltip": "",
                     "trailingSpace": true,
                     "type": "TimestampElement"
+                },
+                {
+                    "flags": "ModeratorTools",
+                    "link": {
+                        "type": "None",
+                        "value": ""
+                    },
+                    "tooltip": "",
+                    "trailingSpace": true,
+                    "type": "TwitchModerationElement"
                 },
                 {
                     "emote": {
@@ -233,8 +243,8 @@
             "loginName": "pajlada",
             "messageText": "asd",
             "searchText": "pajlada  pajlada: asd ",
-            "timestamp": "2025-01-12T10:41:52Z",
             "timeoutUser": "",
+            "timestamp": "2025-01-12T10:41:52Z",
             "twitchBadgeInfos": {
                 "subscriber": "108"
             },

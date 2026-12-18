@@ -101,7 +101,7 @@
                     "flags": "Username",
                     "link": {
                         "type": "UserInfo",
-                        "value": "TwitchDev"
+                        "value": "twitchdev"
                     },
                     "style": "ChatMediumBold",
                     "tooltip": "",
@@ -182,8 +182,8 @@
             "loginName": "twitchdev",
             "messageText": "before [Y A Y Yes GIF by Djemilah Birnie] after",
             "searchText": "twitchdev  twitchdev: before [Y A Y Yes GIF by Djemilah Birnie] after ",
-            "timestamp": "2026-07-09T21:35:07Z",
             "timeoutUser": "",
+            "timestamp": "2026-07-09T21:35:07Z",
             "twitchBadgeInfos": {
                 "subscriber": "30"
             },

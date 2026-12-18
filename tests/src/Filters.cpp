@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "controllers/accounts/AccountController.hpp"
+#include "controllers/filters/lang/expressions/IdentifierExpression.hpp"
 #include "controllers/filters/lang/expressions/UnaryOperation.hpp"
 #include "controllers/filters/lang/Filter.hpp"
+#include "controllers/filters/lang/Tokenizer.hpp"
 #include "controllers/filters/lang/Types.hpp"
 #include "controllers/highlights/HighlightController.hpp"
 #include "messages/MessageBuilder.hpp"
@@ -482,6 +484,17 @@ TEST_F(FiltersF, ClientDetectionContextChecks)
                       .execute(ctx)
                       .toBool(),
                   test.expectedWebFlag);
+    }
+}
+
+TEST(Filters, Identifier)
+{
+    for (const auto [identifier, _] : VALID_IDENTIFIERS_MAP.asKeyValueRange())
+    {
+        auto expr = createIdentifierExpression(identifier);
+        ASSERT_TRUE(isWellTyped(expr->synthesizeType()))
+            << "the identifier '" << identifier
+            << "' must create a well typed expression";
     }
 }
 
