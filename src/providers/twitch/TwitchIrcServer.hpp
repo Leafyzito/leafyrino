@@ -8,6 +8,7 @@
 #include "common/Channel.hpp"
 #include "common/Common.hpp"
 #include "providers/irc/IrcConnection2.hpp"
+#include "providers/twitch/ChatBadgeCycler.hpp"
 #include "providers/twitch/ChatColorCycler.hpp"
 #include "providers/twitch/TwitchReadConnectionPool.hpp"
 #include "util/CancellationToken.hpp"
@@ -239,6 +240,7 @@ private:
     std::chrono::steady_clock::time_point lastErrorTimeAmount_;
 
     ChatColorCycler chatColorCycler_;
+    ChatBadgeCycler chatBadgeCycler_;
 
     QSet</* login */ QString> moderatedChannels;
     ScopedCancellationToken moderatedChannelFetchToken;

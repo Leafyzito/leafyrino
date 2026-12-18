@@ -266,6 +266,8 @@ template SettingWidget *SettingWidget::dropdown<SplitMpsWindow>(
     const QString &label, EnumStringSetting<SplitMpsWindow> &setting);
 template SettingWidget *SettingWidget::dropdown<ChatColorCycleMode>(
     const QString &label, EnumStringSetting<ChatColorCycleMode> &setting);
+template SettingWidget *SettingWidget::dropdown<ChatBadgeCycleMode>(
+    const QString &label, EnumStringSetting<ChatBadgeCycleMode> &setting);
 template SettingWidget *SettingWidget::dropdown<BrowserManifestFormat>(
     const QString &label, EnumStringSetting<BrowserManifestFormat> &setting);
 template SettingWidget *SettingWidget::dropdown<TwitchReadConnectionMode>(

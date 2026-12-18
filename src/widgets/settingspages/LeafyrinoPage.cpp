@@ -6,6 +6,7 @@
 
 #include "singletons/Settings.hpp"
 #include "widgets/BaseWindow.hpp"
+#include "widgets/dialogs/ChatBadgeCycleDialog.hpp"
 #include "widgets/dialogs/ChatColorCycleDialog.hpp"
 #include "widgets/settingspages/GeneralPageView.hpp"
 #include "widgets/settingspages/SettingWidget.hpp"
@@ -309,6 +310,29 @@ void LeafyrinoPage::initLayout(GeneralPageView &layout)
         ->addTo(layout);
     layout.addButton("Choose colors...", [this] {
         auto *dialog = new ChatColorCycleDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        dialog->show();
+    });
+
+    layout.addTitle("Chat badge");
+    layout.addDescription("Requires Moltorino auth "
+                          "(Settings → Moltorino → Authentication).");
+    SettingWidget::checkbox("Change my badge after every message",
+                            s.cycleChatBadge)
+        ->setTooltip("After each message you send, change your global Twitch "
+                     "badge. It's shared by every channel, except ones where "
+                     "you use a custom channel badge, and it changes at most "
+                     "once per second.")
+        ->addKeywords({"badge", "cycle", "random"})
+        ->addTo(layout);
+    SettingWidget::dropdown("Next badge", s.chatBadgeCycleMode)
+        ->setTooltip("Both use the badges you choose below, or every badge "
+                     "you have if you don't choose any.")
+        ->addKeywords({"badge", "cycle", "random"})
+        ->conditionallyEnabledBy(s.cycleChatBadge)
+        ->addTo(layout);
+    layout.addButton("Choose badges...", [this] {
+        auto *dialog = new ChatBadgeCycleDialog(this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
     });

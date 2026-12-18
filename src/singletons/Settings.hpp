@@ -140,6 +140,11 @@ enum class ChatColorCycleMode : std::uint8_t {
     Rainbow,
 };
 
+enum class ChatBadgeCycleMode : std::uint8_t {
+    InOrder,
+    Random,
+};
+
 enum class TwitchReadConnectionMode : uint8_t {
     Authenticated,
     Anonymous,
@@ -230,6 +235,19 @@ constexpr std::optional<std::string_view> qmagicenumDisplayName(
             return "Random";
         case ChatColorCycleMode::Rainbow:
             return "Rainbow (Turbo/Prime)";
+    }
+    return {};
+}
+
+constexpr std::optional<std::string_view> qmagicenumDisplayName(
+    ChatBadgeCycleMode value) noexcept
+{
+    switch (value)
+    {
+        case ChatBadgeCycleMode::InOrder:
+            return "In order";
+        case ChatBadgeCycleMode::Random:
+            return "Random";
     }
     return {};
 }
@@ -1300,6 +1318,14 @@ public:
         {"firebrick", "red", "coral", "orange_red", "chocolate", "golden_rod",
          "yellow_green", "green", "sea_green", "spring_green", "cadet_blue",
          "dodger_blue", "blue", "blue_violet", "hot_pink"},
+    };
+    BoolSetting cycleChatBadge{"/leafyrino/chatBadgeCycle/enabled", false};
+    EnumStringSetting<ChatBadgeCycleMode> chatBadgeCycleMode{
+        "/leafyrino/chatBadgeCycle/mode", ChatBadgeCycleMode::InOrder};
+    // "setID/version" of each picked badge, every badge is used if empty
+    ChatterinoSetting<QStringList> chatBadgeCycleBadges{
+        "/leafyrino/chatBadgeCycle/badges",
+        {},
     };
     BoolSetting hideUnavailableModCommands{
         "/moltorino/hideUnavailableModCommands", true};

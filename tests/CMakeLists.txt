@@ -83,6 +83,7 @@ set(test_SOURCES
     ${CMAKE_CURRENT_LIST_DIR}/src/ChannelHelpers.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/ColorInput.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/BotCommandSuggestions.cpp
+    ${CMAKE_CURRENT_LIST_DIR}/src/ChatBadgeCycler.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/Helix.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/controllers/plugins/PluginTestApp.cpp
     ${CMAKE_CURRENT_LIST_DIR}/src/controllers/plugins/LuaUtilitiesTest.cpp
