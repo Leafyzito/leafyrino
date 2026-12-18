@@ -3,6 +3,18 @@
 #include <qobject.h>
 #include <util/Variant.hpp>
 
+namespace {
+
+// only characters that would start a style can be escaped, so things like
+// C:\Users or ¯\_(ツ)_/¯ keep their backslash
+bool isEscapable(QChar c)
+{
+    return c == '\\' || c == '*' || c == '~' || c == '`' || c == '[' ||
+           c == ']';
+}
+
+}  // namespace
+
 namespace chatterino::ast {
 
 QVector<Token> lex(const QString &input)
@@ -15,9 +27,10 @@ QVector<Token> lex(const QString &input)
         switch (input.at(i).unicode())
         {
             case QChar('\\').unicode():
-                if (i + 1 < input.length())
+                if (i + 1 < input.length() && isEscapable(input.at(i + 1)))
                 {
-                    out.append(CharToken{QString(input.at(i + 1))});
+                    i++;
+                    out.append(CharToken{QString(input.at(i))});
                 }
                 else
                 {
