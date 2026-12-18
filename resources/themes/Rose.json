@@ -118,9 +118,9 @@
           "unfocused": "#333333"
         },
         "line": {
-          "hover": "#00aeef",
+          "hover": "#e08a8e",
           "regular": "#e08a8e",
-          "unfocused": "#00aeef"
+          "unfocused": "#e08a8e"
         },
         "text": "#e08a8e"
       }

@@ -1,0 +1,133 @@
+{
+  "$schema": "../../docs/ChatterinoTheme.schema.json",
+  "metadata": {
+    "iconTheme": "light"
+  },
+  "colors": {
+    "accent": "#00baff",
+    "messages": {
+      "backgrounds": {
+        "alternate": "#2a2a36",
+        "regular": "#1f1d25"
+      },
+      "disabled": "#99191919",
+      "highlightAnimationEnd": "#00e6e6e6",
+      "highlightAnimationStart": "#6ee6e6e6",
+      "selection": "#40ffffff",
+      "textColors": {
+        "caret": "#ffffff",
+        "chatPlaceholder": "#a24768",
+        "link": "#609dff",
+        "regular": "#ffffff",
+        "system": "#8c7f7f"
+      }
+    },
+    "overlayMessages": {
+      "backgrounds": {
+        "alternate": "#32000000",
+        "regular": "transparent"
+      },
+      "disabled": "#64000000",
+      "selection": "#40ffffff",
+      "textColors": {
+        "caret": "#ffffff",
+        "chatPlaceholder": "#a24768",
+        "link": "#609dff",
+        "regular": "#ffffff",
+        "system": "#8c7f7f"
+      },
+      "background": "#000"
+    },
+    "scrollbars": {
+      "background": "#00000000",
+      "thumb": "#fa699e",
+      "thumbSelected": "#ff4789"
+    },
+    "splits": {
+      "background": "#121116",
+      "dropPreview": "#300094ff",
+      "dropPreviewBorder": "#0094ff",
+      "dropTargetRect": "#000094ff",
+      "dropTargetRectBorder": "#000094ff",
+      "header": {
+        "background": "#121116",
+        "border": "#ff9fc7",
+        "focusedBackground": "#121116",
+        "focusedBorder": "#ff9fc7",
+        "focusedText": "#fa699e",
+        "text": "#fa699e"
+      },
+      "input": {
+        "background": "#121116",
+        "backgroundPulse": "#124116",
+        "searchFailText": "#ff0000",
+        "searchHighlightBackground": "#506e6eff",
+        "text": "#ffffff"
+      },
+      "messageSeperator": "#3c3c3c",
+      "resizeHandle": "#700094ff",
+      "resizeHandleBackground": "#200094ff"
+    },
+    "tabs": {
+      "liveIndicator": "#ff0000",
+      "rerunIndicator": "#c7c715",
+      "dividerLine": "#555555",
+      "highlighted": {
+        "backgrounds": {
+          "hover": "#2e2933",
+          "regular": "#2e2933",
+          "unfocused": "#2e2933"
+        },
+        "line": {
+          "hover": "#ee6166",
+          "regular": "#ee6166",
+          "unfocused": "#ee6166"
+        },
+        "text": "#fa699e"
+      },
+      "newMessage": {
+        "backgrounds": {
+          "hover": "#2e2933",
+          "regular": "#2e2933",
+          "unfocused": "#2e2933"
+        },
+        "line": {
+          "hover": "#888888",
+          "regular": "#888888",
+          "unfocused": "#888888"
+        },
+        "text": "#e86293"
+      },
+      "regular": {
+        "backgrounds": {
+          "hover": "#2e2933",
+          "regular": "#2e2933",
+          "unfocused": "#2e2933"
+        },
+        "line": {
+          "hover": "#444444",
+          "regular": "#444444",
+          "unfocused": "#444444"
+        },
+        "text": "#a24768"
+      },
+      "selected": {
+        "backgrounds": {
+          "hover": "#4d4758",
+          "regular": "#4d4758",
+          "unfocused": "#4d4758"
+        },
+        "line": {
+          "hover": "#fa699e",
+          "regular": "#fa699e",
+          "unfocused": "#fa699e"
+        },
+        "text": "#fa699e"
+      }
+    },
+    "window": {
+      "background": "#121116",
+      "text": "#fa699e"
+    }
+  }
+}

@@ -311,9 +311,19 @@ const std::vector<ThemeDescriptor> Theme::builtInThemes{
         .name = "Cobalt",
     },
     {
+        .key = "Dark-Blue",
+        .path = ":/themes/Dark-Blue.json",
+        .name = "Dark Blue",
+    },
+    {
         .key = "Dark-Mint",
         .path = ":/themes/Dark-Mint.json",
         .name = "Dark Mint",
+    },
+    {
+        .key = "Dark-Pink",
+        .path = ":/themes/Dark-Pink.json",
+        .name = "Dark Pink",
     },
     {
         .key = "Deep-Blue",
@@ -321,9 +331,19 @@ const std::vector<ThemeDescriptor> Theme::builtInThemes{
         .name = "Deep Blue",
     },
     {
+        .key = "Gold",
+        .path = ":/themes/Gold.json",
+        .name = "Gold",
+    },
+    {
         .key = "Goth",
         .path = ":/themes/Goth.json",
         .name = "Goth",
+    },
+    {
+        .key = "Green",
+        .path = ":/themes/Green.json",
+        .name = "Green",
     },
     {
         .key = "New-Black",
@@ -336,9 +356,24 @@ const std::vector<ThemeDescriptor> Theme::builtInThemes{
         .name = "New Dark",
     },
     {
+        .key = "Nord",
+        .path = ":/themes/Nord.json",
+        .name = "Nord",
+    },
+    {
+        .key = "Pink",
+        .path = ":/themes/Pink.json",
+        .name = "Pink",
+    },
+    {
         .key = "Purple",
         .path = ":/themes/Purple.json",
         .name = "Purple",
+    },
+    {
+        .key = "Red",
+        .path = ":/themes/Red.json",
+        .name = "Red",
     },
     {
         .key = "Rose",
