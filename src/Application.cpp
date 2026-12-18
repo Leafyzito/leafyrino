@@ -295,6 +295,11 @@ void Application::initialize(Settings &settings, const Paths &paths)
 
     this->ffzBadges->load();
     this->bttvBadges->load();
+    this->homiesBadges->initialize();
+    this->folhinhaBadges->loadFolhinhaBadges();
+    this->ffzApBadges->initialize();
+    this->dankChatBadges->initialize();
+    this->chatsenBadges->initialize();
     this->bluzyrinoBadges->initialize();
     this->jilChatBadges->initialize();
     this->limerinoBadges->initialize();

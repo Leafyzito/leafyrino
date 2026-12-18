@@ -28,7 +28,7 @@ static const std::unordered_map<QString, QString> FFZAP_HELPERS = {
 
 }  // namespace
 
-FfzApBadges::FfzApBadges()
+void FfzApBadges::initialize()
 {
     QTimer::singleShot(3500, [this] {
         this->load();

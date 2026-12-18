@@ -163,11 +163,6 @@ QString plusBadgeTooltip(const QString &kind)
 
 }  // namespace
 
-FolhinhaBadges::FolhinhaBadges()
-{
-    this->loadFolhinhaBadges();
-}
-
 std::optional<EmotePtr> FolhinhaBadges::getBadge(const UserId &id)
 {
     std::shared_lock lock(this->mutex_);

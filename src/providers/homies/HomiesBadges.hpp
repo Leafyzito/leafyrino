@@ -24,7 +24,7 @@ using EmotePtr = std::shared_ptr<const Emote>;
 class HomiesBadges final
 {
 public:
-    HomiesBadges();
+    void initialize();
 
     void startLoading();
     void loadHomiesBadges();

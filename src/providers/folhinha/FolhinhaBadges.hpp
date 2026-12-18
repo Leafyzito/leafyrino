@@ -31,15 +31,13 @@ class FolhinhaBadges
 {
 public:
     /**
-     * Makes a network request to load FolhinhaBot user badges
-     */
-    FolhinhaBadges();
-
-    /**
      * Returns the FolhinhaBot badge for the given user, if any
      */
     std::optional<EmotePtr> getBadge(const UserId &id);
 
+    /**
+     * Makes a network request to load FolhinhaBot user badges
+     */
     void loadFolhinhaBadges();
 
 private:

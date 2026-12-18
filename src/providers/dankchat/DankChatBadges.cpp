@@ -42,7 +42,7 @@ const QString DANKCHAT_FILTERED_TYPE = u"DankChat Top Supporter"_s;
 
 }  // namespace
 
-DankChatBadges::DankChatBadges()
+void DankChatBadges::initialize()
 {
     QTimer::singleShot(3500, [this] {
         this->load();

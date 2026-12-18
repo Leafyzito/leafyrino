@@ -59,7 +59,7 @@ int priorityForBadge(const QString &badgeName)
 
 }  // namespace
 
-ChatsenBadges::ChatsenBadges()
+void ChatsenBadges::initialize()
 {
     QTimer::singleShot(3500, [this] {
         this->load();

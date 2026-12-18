@@ -170,7 +170,7 @@ void storeBadgeCentricBadges(const QJsonArray &badges, const QString &sourceTag,
 
 }  // namespace
 
-HomiesBadges::HomiesBadges()
+void HomiesBadges::initialize()
 {
     QTimer::singleShot(3500, [this] {
         this->startLoading();
