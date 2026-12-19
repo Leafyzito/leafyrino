@@ -7,6 +7,7 @@
 #include <pajlada/signals/signal.hpp>
 #include <QString>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -111,9 +112,14 @@ private:
 
     bool checksEnabled() const;
     bool hasUpdate() const;
+    /// Requests version.json. The callback gets nothing if that failed.
+    void fetchBuildInfo(std::function<void(std::optional<BuildInfo>)> callback);
     void handleBuildInfo(BuildInfo info);
     void handleSearchFailed();
-    void downloadAndRun(const Download &download, InstallMethod method);
+    /// Looks up the latest build again and installs it
+    void downloadLatest(InstallMethod method, bool isRetry = false);
+    void downloadAndRun(const Download &download, InstallMethod method,
+                        bool isRetry);
     void runDownloaded(const QString &filePath, InstallMethod method);
     void updateFlatpak();
 

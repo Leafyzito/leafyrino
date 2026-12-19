@@ -258,26 +258,37 @@ void Updates::checkForUpdates()
         this->setStatus_(Searching);
     }
 
+    this->fetchBuildInfo([this](std::optional<BuildInfo> info) {
+        if (!info)
+        {
+            this->handleSearchFailed();
+            return;
+        }
+        this->handleBuildInfo(std::move(*info));
+    });
+}
+
+void Updates::fetchBuildInfo(
+    std::function<void(std::optional<BuildInfo>)> callback)
+{
     qCDebug(chatterinoUpdate) << "Requesting updates from" << VERSION_INFO_URL;
     NetworkRequest(VERSION_INFO_URL)
         .timeout(60000)
         .followRedirects(true)
-        .onSuccess([this](const NetworkResult &result) {
+        .onSuccess([callback](const NetworkResult &result) {
             auto info =
                 Updates::parseBuildInfo(result.parseJson(), CURRENT_ARCH);
             if (!info)
             {
                 qCWarning(chatterinoUpdate)
                     << "Invalid version info:" << result.getData();
-                this->handleSearchFailed();
-                return;
             }
-            this->handleBuildInfo(std::move(*info));
+            callback(std::move(info));
         })
-        .onError([this](const NetworkResult &result) {
+        .onError([callback](const NetworkResult &result) {
             qCWarning(chatterinoUpdate)
                 << "Failed to check for updates:" << result.formatError();
-            this->handleSearchFailed();
+            callback(std::nullopt);
         })
         .execute();
 }
@@ -371,16 +382,12 @@ void Updates::installUpdates()
         return;
     }
 
-    switch (this->installMethod())
+    const auto method = this->installMethod();
+    switch (method)
     {
         case InstallMethod::Installer:
-            this->downloadAndRun(*this->online_->installer,
-                                 InstallMethod::Installer);
-            break;
-
         case InstallMethod::Portable:
-            this->downloadAndRun(*this->online_->portable,
-                                 InstallMethod::Portable);
+            this->downloadLatest(method);
             break;
 
         case InstallMethod::Flatpak:
@@ -393,10 +400,45 @@ void Updates::installUpdates()
     }
 }
 
-void Updates::downloadAndRun(const Download &download, InstallMethod method)
+void Updates::downloadLatest(InstallMethod method, bool isRetry)
+{
+    this->setStatus_(Downloading);
+
+    // Every build replaces the files of the previous one, so the checksums from
+    // the last check don't match anymore if there was a new build since then.
+    this->fetchBuildInfo(
+        [this, method, isRetry](std::optional<BuildInfo> info) {
+            // if this failed, what we know from the last check might still work
+            if (info)
+            {
+                this->online_ = std::move(info);
+            }
+
+            if (!this->hasUpdate())
+            {
+                this->setStatus_(NoUpdateAvailable);
+                return;
+            }
+
+            const auto download = method == InstallMethod::Portable
+                                      ? this->online_->portable
+                                      : this->online_->installer;
+            if (!download)
+            {
+                qCWarning(chatterinoUpdate) << "Build" << this->online_->build
+                                            << "has no download for us";
+                this->setStatus_(DownloadFailed);
+                return;
+            }
+
+            this->downloadAndRun(*download, method, isRetry);
+        });
+}
+
+void Updates::downloadAndRun(const Download &download, InstallMethod method,
+                             bool isRetry)
 {
     qCDebug(chatterinoUpdate) << "Downloading update from" << download.url;
-    this->setStatus_(Downloading);
 
     NetworkRequest(download.url)
         .timeout(600000)
@@ -406,7 +448,8 @@ void Updates::downloadAndRun(const Download &download, InstallMethod method)
                 << "Failed to download the update:" << result.formatError();
             this->setStatus_(DownloadFailed);
         })
-        .onSuccess([this, download, method](const NetworkResult &result) {
+        .onSuccess([this, download, method,
+                    isRetry](const NetworkResult &result) {
             const auto &data = result.getData();
 
             const auto hash = QString::fromLatin1(
@@ -417,7 +460,13 @@ void Updates::downloadAndRun(const Download &download, InstallMethod method)
                 qCWarning(chatterinoUpdate)
                     << "Update checksum mismatch - expected" << download.sha256
                     << "got" << hash;
-                this->setStatus_(VerifyFailed);
+                if (isRetry)
+                {
+                    this->setStatus_(VerifyFailed);
+                    return;
+                }
+                // a new build might have been published in the meantime
+                this->downloadLatest(method, true);
                 return;
             }
 
