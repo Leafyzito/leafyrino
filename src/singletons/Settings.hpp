@@ -913,6 +913,8 @@ public:
 
     /// Used to offer the changelog after an update
     IntSetting lastSeenBuild = {"/leafyrino/lastSeenBuild", 0};
+    /// The last used volume, used for new player splits
+    IntSetting playerVolume = {"/leafyrino/player/volume", 50};
     IntSetting overlayKnowledgeLevel = {"/misc/overlayKnowledgeLevel", 0};
 
     BoolSetting loadTwitchMessageHistoryOnConnect = {

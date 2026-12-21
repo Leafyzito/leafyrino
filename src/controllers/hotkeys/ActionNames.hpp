@@ -118,6 +118,7 @@ inline const std::map<HotkeyCategory, ActionDefinitionMap> actionNames{
                   "Which direction to look for a split to focus?",
           }},
          {"openInBrowser", ActionDefinition{"Open channel in browser"}},
+         {"openPlayer", ActionDefinition{"Watch stream in a split"}},
          {"openPlayerInBrowser",
           ActionDefinition{"Open stream in browser player"}},
          {"openInCustomPlayer",

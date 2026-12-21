@@ -12,6 +12,13 @@ path = [
     "dismiss-square.svg",
     "music-note-1.svg",
     "music-note-2.svg",
+    "player-exitFullscreen.svg",
+    "player-fullscreen.svg",
+    "player-muted.svg",
+    "player-pause.svg",
+    "player-play.svg",
+    "player-quality.svg",
+    "player-volume.svg",
     "speaker-mute.svg",
     "shield.svg",
 ]

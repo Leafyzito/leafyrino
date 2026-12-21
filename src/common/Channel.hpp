@@ -63,6 +63,8 @@ public:
         /// Misc
         Misc,
         Multi,
+        /// Stream player (has no chat)
+        Player,
     };
 
     explicit Channel(const QString &name, Type type, bool watching = false);
@@ -250,6 +252,8 @@ constexpr std::optional<std::string_view> qmagicenumSerializedName(
             return "youtube";
         case Type::Multi:
             return "multi";
+        case Type::Player:
+            return "player";
 
         case Type::None:
         case Type::Direct:

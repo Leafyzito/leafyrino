@@ -50,7 +50,7 @@ jobs:
           mem: ${{ steps.mem.outputs.mem_mb }}
           cache-after-prepare: true
           prepare: |
-            pkg install -y boost-libs git libnotify qt6-base qt6-svg qt6-5compat qt6-charts qt6-imageformats cmake pkgconf
+            pkg install -y boost-libs git libnotify qt6-base qt6-svg qt6-5compat qt6-charts qt6-multimedia qt6-imageformats cmake pkgconf
           run: |
             git config --global --add safe.directory "$GITHUB_WORKSPACE"
             git submodule init

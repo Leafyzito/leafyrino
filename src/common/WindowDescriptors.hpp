@@ -5,6 +5,8 @@
 #pragma once
 
 #include "common/ProviderId.hpp"
+#include "player/PlayerChannel.hpp"
+#include "player/PlayerOptions.hpp"
 #include "util/Expected.hpp"
 #include "util/MultiChannelIndicatorMode.hpp"
 
@@ -85,6 +87,10 @@ struct SplitDescriptor {
     bool mcTintByPlatform = false;
     bool mcShowTwitchOverlays = false;
     bool mcCombinedViewerCount = false;
+
+    // Only for player splits
+    PlayerChannel::Platform playerPlatform = PlayerChannel::Platform::Twitch;
+    std::optional<PlayerOptions> playerOptions;
 
     static SplitDescriptor loadFromJSON(const QJsonObject &root);
 

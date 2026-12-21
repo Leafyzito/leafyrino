@@ -51,6 +51,22 @@
 #include <QStandardItemModel>
 #include <QVBoxLayout>
 
+#include <algorithm>
+
+namespace {
+
+using namespace chatterino;
+
+bool hasPlayer(const SplitContainer *page)
+{
+    return page != nullptr &&
+           std::ranges::any_of(page->getSplits(), [](const auto *split) {
+               return split->getPlayerView() != nullptr;
+           });
+}
+
+}  // namespace
+
 namespace chatterino {
 
 Window::Window(WindowType type, QWidget *parent)
@@ -196,7 +212,8 @@ void Window::closeEvent(QCloseEvent *event)
         app->getWindows()->save();
         app->getWindows()->closeAll();
     }
-    else
+    // the size of a video doesn't fit the next chat
+    else if (!hasPlayer(this->notebook_->getSelectedPage()))
     {
         QRect rect = this->getBounds();
         QSize newSize(rect.width(), rect.height());

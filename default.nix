@@ -17,6 +17,7 @@ in
 
       buildInputs = prev.buildInputs ++ [
         pkgs.hunspell
+        pkgs.qt6.qtmultimedia
       ];
 
       src = pkgs.nix-gitignore.gitignoreSourcePure [

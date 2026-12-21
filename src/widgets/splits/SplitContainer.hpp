@@ -28,6 +28,7 @@ class Split;
 class NotebookTab;
 class Notebook;
 
+class PlayerChannel;
 struct SplitContainerNode;
 
 //
@@ -156,6 +157,11 @@ public:
                                        .direction = std::nullopt,
                                    });
 
+    // Plays the stream next to its chat or selects the split that already does
+    void openPlayer(Split *chat, const std::shared_ptr<PlayerChannel> &channel);
+    // Does the same the other way around
+    void openChat(Split *player, const ChannelPtr &channel);
+
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;
     Position releaseSplit(Split *split);
@@ -204,6 +210,7 @@ private:
     void paintSplitBorder(Node *node, QPainter *painter);
 
     void addSplit(Split *split);
+    void insertNextTo(Split *added, Split *existing);
 
     Split *getTopRightSplit(Node &node);
 

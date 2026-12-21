@@ -20,6 +20,11 @@ SvgButton::SvgButton(Src source, BaseWidget *parent, QSize padding)
     this->setContentCacheEnabled(true);
 }
 
+SvgButton::Src SvgButton::source() const
+{
+    return this->source_;
+}
+
 void SvgButton::setSource(Src source)
 {
     this->source_ = std::move(source);

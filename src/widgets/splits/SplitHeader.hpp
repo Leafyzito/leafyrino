@@ -67,6 +67,7 @@ protected:
 private:
     void initializeLayout();
     std::unique_ptr<QMenu> createMainMenu();
+    std::unique_ptr<QMenu> createPlayerMenu();
     std::unique_ptr<QMenu> createChatModeMenu();
 
     void resetThumbnail();

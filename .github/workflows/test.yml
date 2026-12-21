@@ -38,7 +38,7 @@ jobs:
           sudo apt update
           sudo DEBIAN_FRONTEND=noninteractive apt -y --no-install-recommends install \
             libbenchmark-dev gcovr gnupg \
-            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-charts-dev qt6-image-formats-plugins
+            qt6-base-dev qt6-base-private-dev qt6-svg-dev qt6-charts-dev qt6-multimedia-dev qt6-image-formats-plugins
 
       - name: Install httpbox
         run: |

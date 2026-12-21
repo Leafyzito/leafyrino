@@ -9,6 +9,7 @@
 #include "common/QLogging.hpp"
 #include "common/WindowDescriptors.hpp"
 #include "debug/AssertInGuiThread.hpp"
+#include "player/PlayerChannel.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "singletons/Fonts.hpp"
 #include "singletons/Theme.hpp"
@@ -19,6 +20,7 @@
 #include "widgets/Notebook.hpp"
 #include "widgets/splits/ClosedSplits.hpp"
 #include "widgets/splits/DraggedSplit.hpp"
+#include "widgets/splits/PlayerView.hpp"
 #include "widgets/splits/Split.hpp"
 #include "widgets/splits/SplitContainerNode.hpp"
 #include "widgets/Window.hpp"
@@ -31,6 +33,18 @@
 #include <QPainterPath>
 
 #include <algorithm>
+
+namespace {
+
+/// Chats that are wider than this (relative to their height) get the player on
+/// the left
+constexpr qreal MIN_WIDE_CHAT_RATIO = 1.2;
+/// How much of the chat's space the player takes
+constexpr qreal MIN_PLAYER_RATIO = 0.2;
+constexpr qreal MAX_PLAYER_WIDTH = 0.75;
+constexpr qreal MAX_PLAYER_HEIGHT = 0.6;
+
+}  // namespace
 
 namespace chatterino {
 
@@ -199,6 +213,79 @@ void SplitContainer::insertSplit(Split *split, InsertOptions &&options)
     this->addSplit(split);
 }
 
+void SplitContainer::openPlayer(Split *chat,
+                                const std::shared_ptr<PlayerChannel> &channel)
+{
+    for (auto *split : this->splits_)
+    {
+        const auto *view = split->getPlayerView();
+        if (view != nullptr && view->channel().isSameStream(*channel))
+        {
+            split->setFocus();
+            return;
+        }
+    }
+
+    auto *player = new Split(this);
+    player->setChannel(ChannelPtr(channel));
+    this->insertNextTo(player, chat);
+
+    // keep typing
+    chat->setFocus();
+}
+
+void SplitContainer::openChat(Split *player, const ChannelPtr &channel)
+{
+    for (auto *split : this->splits_)
+    {
+        if (split->getChannel() == channel)
+        {
+            split->setFocus();
+            return;
+        }
+    }
+
+    auto *chat = new Split(this);
+    chat->setChannel(channel);
+    this->insertNextTo(chat, player);
+}
+
+void SplitContainer::insertNextTo(Split *added, Split *existing)
+{
+    // Fit a 16:9 video into the available space, but leave enough room for the
+    // messages. It's on the left if there's a lot of width and above the chat
+    // otherwise.
+    Node *existingNode = this->baseNode_->findNodeContainingSplit(existing);
+    assert(existingNode != nullptr);
+    const auto size = existingNode->geometry_.size();
+    const bool isWide = size.width() > size.height() * MIN_WIDE_CHAT_RATIO;
+    qreal ratio = 0.5;
+    if (!size.isEmpty())
+    {
+        ratio = isWide ? size.height() * 16 / 9 / size.width()
+                       : size.width() * 9 / 16 / size.height();
+        ratio = std::clamp(ratio, MIN_PLAYER_RATIO,
+                           isWide ? MAX_PLAYER_WIDTH : MAX_PLAYER_HEIGHT);
+    }
+
+    const bool isPlayer = added->getPlayerView() != nullptr;
+    const auto before = isWide ? SplitDirection::Left : SplitDirection::Above;
+    const auto after = isWide ? SplitDirection::Right : SplitDirection::Below;
+    this->insertSplit(added, {
+                                 .relativeSplit = existing,
+                                 .direction = isPlayer ? before : after,
+                             });
+
+    // the existing one might have been moved to a new node
+    existingNode = this->baseNode_->findNodeContainingSplit(existing);
+    Node *addedNode = this->baseNode_->findNodeContainingSplit(added);
+    auto flex = isWide ? &Node::flexH_ : &Node::flexV_;
+    const auto total = existingNode->*flex;
+    addedNode->*flex = total * (isPlayer ? ratio : 1 - ratio);
+    existingNode->*flex = total * (isPlayer ? 1 - ratio : ratio);
+    this->layout();
+}
+
 Split *SplitContainer::getSelectedSplit() const
 {
     // safety check
@@ -249,9 +336,20 @@ void SplitContainer::addSplit(Split *split)
         this->setSelected(split);
     });
 
-    conns.managedConnect(split->openSplitRequested, [this](auto channel) {
-        this->appendNewSplit(false)->setChannel(channel);
-    });
+    conns.managedConnect(split->openSplitRequested,
+                         [this, split](auto channel) {
+                             if (split->getPlayerView() != nullptr)
+                             {
+                                 this->openChat(split, channel);
+                                 return;
+                             }
+                             this->appendNewSplit(false)->setChannel(channel);
+                         });
+
+    conns.managedConnect(split->openPlayerRequested,
+                         [this, split](const auto &channel) {
+                             this->openPlayer(split, channel);
+                         });
 
     conns.managedConnect(
         split->actionRequested, [this, split](Split::Action action) {
@@ -271,6 +369,11 @@ void SplitContainer::addSplit(Split *split)
 
                 case Split::Action::Delete: {
                     this->deleteSplit(split);
+                    if (split->getPlayerView() != nullptr)
+                    {
+                        // this would come back as a chat
+                        break;
+                    }
                     auto *tab = this->getTab();
                     QObject::connect(tab, &QWidget::destroyed, [tab]() mutable {
                         ClosedSplits::invalidateTab(tab);
@@ -886,6 +989,10 @@ void SplitContainer::applyFromDescriptorRecursively(
         const auto &splitNode = *n;
 
         auto *split = new Split(this);
+        if (splitNode.playerOptions)
+        {
+            split->setPlayerOptions(*splitNode.playerOptions);
+        }
         split->setChannel(splitNode.decodeChannel());
         split->setAutoModChannelFilter(splitNode.autoModChannelFilter_);
         split->setModerationMode(splitNode.moderationMode_);
@@ -926,6 +1033,10 @@ void SplitContainer::applyFromDescriptorRecursively(
                 }
                 const auto &splitNode = *inner;
                 auto *split = new Split(this);
+                if (splitNode.playerOptions)
+                {
+                    split->setPlayerOptions(*splitNode.playerOptions);
+                }
                 split->setFilters(splitNode.filters_);
                 split->setChannel(splitNode.decodeChannel());
                 split->setAutoModChannelFilter(splitNode.autoModChannelFilter_);
@@ -990,6 +1101,20 @@ void SplitContainer::refreshTabTitle()
         if (channelName.isEmpty())
         {
             continue;
+        }
+        if (const auto *player = chatWidget->getPlayerView())
+        {
+            // don't mention a channel twice if its chat is open as well
+            const bool hasChat = std::ranges::any_of(
+                this->splits_, [player](const Split *other) {
+                    const auto channel =
+                        PlayerChannel::fromChat(*other->getChannel());
+                    return channel && channel->isSameStream(player->channel());
+                });
+            if (hasChat)
+            {
+                continue;
+            }
         }
 
         if (!first)

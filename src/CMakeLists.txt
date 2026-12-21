@@ -462,6 +462,26 @@ set(SOURCE_FILES
         messages/ast/Parser.hpp
         messages/ast/Parser.cpp
 
+        player/FrameSink.cpp
+        player/FrameSink.hpp
+        player/HlsPlaylist.cpp
+        player/HlsPlaylist.hpp
+        player/HlsSource.cpp
+        player/HlsSource.hpp
+        player/PlaybackSession.cpp
+        player/PlaybackSession.hpp
+        player/PlayerChannel.cpp
+        player/PlayerChannel.hpp
+        player/PlayerOptions.hpp
+        player/StreamBuffer.cpp
+        player/StreamBuffer.hpp
+        player/StreamFinder.cpp
+        player/StreamFinder.hpp
+        player/StreamPipeline.cpp
+        player/StreamPipeline.hpp
+        player/StreamPlayer.cpp
+        player/StreamPlayer.hpp
+
         providers/IvrApi.cpp
         providers/IvrApi.hpp
         providers/NetworkConfigurationProvider.cpp
@@ -1180,6 +1200,8 @@ set(SOURCE_FILES
         widgets/splits/InputCompletionPopup.hpp
         widgets/splits/InputHighlighter.cpp
         widgets/splits/InputHighlighter.hpp
+        widgets/splits/PlayerView.cpp
+        widgets/splits/PlayerView.hpp
         widgets/splits/Split.cpp
         widgets/splits/Split.hpp
         widgets/splits/SplitCommon.hpp
@@ -1339,6 +1361,11 @@ endif()
 if (CHATTERINO_SPELLCHECK)
     target_compile_definitions(${LIBRARY_PROJECT} PUBLIC CHATTERINO_WITH_SPELLCHECK)
     target_link_libraries(${LIBRARY_PROJECT} PUBLIC hunspell::hunspell)
+endif()
+
+if (CHATTERINO_STREAM_PLAYER)
+    target_compile_definitions(${LIBRARY_PROJECT} PUBLIC CHATTERINO_WITH_STREAM_PLAYER)
+    target_link_libraries(${LIBRARY_PROJECT} PUBLIC Qt${MAJOR_QT_VERSION}::Multimedia)
 endif()
 
 if (CHATTERINO_ALLOW_PRIVATE_QT_API)
