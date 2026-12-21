@@ -281,7 +281,8 @@ void appendReply(KickMessageBuilder &builder, BoostJsonObject metadata)
     builder
         .emplace<TextElement>(
             '@' % usernameText % ':', MessageElementFlag::RepliedMessage,
-            replyParent ? replyParent->usernameColor : QColor{},
+            replyParent ? MessageColor::username(replyParent->usernameColor)
+                        : QColor{},
             FontStyle::ChatMediumSmall)
         ->setLink({Link::UserInfo,
                    replyParent ? replyParent->displayName : usernameText});
@@ -289,7 +290,7 @@ void appendReply(KickMessageBuilder &builder, BoostJsonObject metadata)
     MessageColor color = MessageColor::Text;
     if (replyParent && replyParent->flags.has(MessageFlag::Action))
     {
-        color = replyParent->usernameColor;
+        color = MessageColor::username(replyParent->usernameColor);
     }
 
     QString messageText = [&] {
@@ -1029,14 +1030,15 @@ void KickMessageBuilder::appendUsername(BoostJsonObject identityObj)
                                    MessageElementFlag::Username,
                                    MessageElementFlag::KickUsername,
                                },
-                               userColor, FontStyle::ChatMediumBold)
+                               MessageColor::username(userColor),
+                               FontStyle::ChatMediumBold)
         ->setLink({Link::UserInfo, this->message().displayName});
 }
 
 void KickMessageBuilder::appendUsernameAsSender(const QString &username)
 {
     auto userColor = this->channel()->getUserColor(username);
-    MessageColor userMessageColor(userColor);
+    auto userMessageColor = MessageColor::username(userColor);
     if (!userColor.isValid())
     {
         userMessageColor = MessageColor::Text;

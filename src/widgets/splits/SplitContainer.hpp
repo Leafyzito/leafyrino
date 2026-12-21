@@ -28,13 +28,21 @@ class Split;
 class NotebookTab;
 class Notebook;
 
+struct SplitContainerNode;
+
+//
+// Note: This class is a spaghetti container. There is a lot of spaghetti code
+// inside but it doesn't expose any of it publicly.
+//
+
 class SplitContainer final : public BaseWidget
 {
     Q_OBJECT
 
-public:
-    struct Node;
+private:
+    using Node = SplitContainerNode;
 
+public:
     struct Position final {
     private:
         Position() = default;
@@ -47,8 +55,8 @@ public:
         Node *relativeNode_{nullptr};
         SplitDirection direction_{SplitDirection::Right};
 
-        friend struct Node;
         friend class SplitContainer;
+        friend struct SplitContainerNode;
     };
 
 private:
@@ -76,60 +84,6 @@ private:
         }
     };
 
-public:
-    struct Node final : public std::enable_shared_from_this<Node> {
-        Node();
-        Node(Split *_split, Node *_parent);
-
-        /**
-         * @exposeenum c2.SplitContainerNodeType
-         */
-        enum class Type {
-            EmptyRoot,
-            Split,
-            VerticalContainer,
-            HorizontalContainer,
-        };
-
-        Type getType() const;
-        Split *getSplit() const;
-        Node *getParent() const;
-        qreal getHorizontalFlex() const;
-        qreal getVerticalFlex() const;
-        const std::vector<std::shared_ptr<Node>> &getChildren();
-
-    private:
-        bool isOrContainsNode(Node *_node);
-        Node *findNodeContainingSplit(Split *_split);
-        void insertSplitRelative(Split *_split, SplitDirection _direction);
-        void nestSplitIntoCollection(Split *_split, SplitDirection _direction);
-        void insertNextToThis(Split *_split, SplitDirection _direction);
-        void setSplit(Split *_split);
-        Position releaseSplit();
-        qreal getFlex(bool isVertical);
-        qreal getSize(bool isVertical);
-        qreal getChildrensTotalFlex(bool isVertical);
-        void layout(bool addSpacing, float _scale,
-                    std::vector<DropRect> &dropRects_,
-                    std::vector<ResizeRect> &resizeRects);
-
-        void clamp();
-
-        static Type toContainerType(SplitDirection _dir);
-
-        Type type_;
-        Split *split_;
-        Node *preferedFocusTarget_{};
-        Node *parent_;
-        QRectF geometry_;
-        qreal flexH_ = 1;
-        qreal flexV_ = 1;
-        std::vector<std::shared_ptr<Node>> children_;
-
-        friend class SplitContainer;
-    };
-
-private:
     class DropOverlay final : public QWidget
     {
     public:
@@ -181,14 +135,20 @@ public:
     Split *appendNewSplit(bool openChannelNameDialog);
 
     struct InsertOptions {
+        /// Position must be set alone, as if it's set it will override direction & relativeNode with its underlying values
         std::optional<Position> position{};
 
+        /// Will be used to figure out the relative node, so relative node or position must not be set if using this
         Split *relativeSplit{nullptr};
 
         Node *relativeNode{nullptr};
         std::optional<SplitDirection> direction{};
     };
 
+    // Insert split into the base node of this container
+    // Default values for each field must be specified due to these bugs:
+    //  - https://bugs.llvm.org/show_bug.cgi?id=36684
+    //  - https://gcc.gnu.org/bugzilla/show_bug.cgi?id=96645
     void insertSplit(Split *split, InsertOptions &&options = InsertOptions{
                                        .position = std::nullopt,
                                        .relativeSplit = nullptr,
@@ -196,6 +156,7 @@ public:
                                        .direction = std::nullopt,
                                    });
 
+    // Returns a pointer to the selected split
     Split *getSelectedSplit() const;
     Position releaseSplit(Split *split);
     Position deleteSplit(Split *split);
@@ -267,7 +228,10 @@ private:
 
     pajlada::Signals::SignalHolder signalHolder_;
 
+    // Specifies whether the user is currently dragging something over this container
     bool isDragging_ = false;
+
+    friend struct SplitContainerNode;
 };
 
 }  // namespace chatterino

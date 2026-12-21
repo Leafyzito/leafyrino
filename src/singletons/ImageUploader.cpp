@@ -6,7 +6,6 @@
 
 #include "Application.hpp"
 #include "common/Channel.hpp"
-#include "common/Env.hpp"
 #include "common/network/NetworkRequest.hpp"
 #include "common/network/NetworkResult.hpp"
 #include "common/QLogging.hpp"
@@ -26,11 +25,150 @@
 #include <QPointer>
 #include <QSaveFile>
 
+#include <array>
 #include <utility>
+
+namespace chatterino {
 
 namespace {
 
+// Delay between uploads in milliseconds
 constexpr int UPLOAD_DELAY = 2000;
+
+struct ImageInput {
+    QByteArray data;
+    QImage image;
+    QString format;
+    QString filePath;
+    QString mimeType;
+};
+
+struct SupportedFormat {
+    QStringView mime;
+    QStringView format;
+};
+
+const std::array SUPPORTED_FORMATS{
+    SupportedFormat{
+        .mime = u"image/apng",
+        .format = u"apng",
+    },
+    SupportedFormat{
+        .mime = u"image/png",
+        .format = u"png",
+    },
+    SupportedFormat{
+        .mime = u"image/jpeg",
+        .format = u"jpeg",
+    },
+    SupportedFormat{
+        .mime = u"image/gif",
+        .format = u"gif",
+    },
+    SupportedFormat{
+        .mime = u"image/webp",
+        .format = u"webp",
+    },
+};
+
+QStringView uploadFormat(const QMimeType &mime)
+{
+    for (const auto &format : SUPPORTED_FORMATS)
+    {
+        if (mime.inherits(format.mime.toString()))
+        {
+            return format.format;
+        }
+    }
+    return {};
+}
+
+ExpectedStr<std::queue<ImageInput>> getImagesFromUrls(const QMimeData *source)
+{
+    if (!source->hasUrls())
+    {
+        return {};
+    }
+
+    std::queue<ImageInput> images;
+
+    auto mimeDb = QMimeDatabase();
+    // This path gets chosen when files are copied from a file manager, like explorer.exe, caja.
+    // Each entry in source->urls() is a QUrl pointing to a file that was copied.
+    const auto urls = source->urls();
+    for (const QUrl &path : urls)
+    {
+        QString localPath = path.toLocalFile();
+        QMimeType mime = mimeDb.mimeTypeForUrl(path);
+        const auto format = uploadFormat(mime);
+        if (mime.name().startsWith("image") && format.isEmpty())
+        {
+            images.push({
+                .image = QImage(localPath),
+                .filePath = localPath,
+            });
+            continue;
+        }
+
+        QFile file(localPath);
+        if (!file.open(QIODevice::ReadOnly))
+        {
+            return makeUnexpected("Failed to open file :(");
+        }
+        if (format.isEmpty())
+        {
+            // Not an image, upload the file as is
+            // file.readAll() => might be a bit big but it /should/ work
+            images.push({
+                .data = file.readAll(),
+                .format = mime.preferredSuffix(),
+                .filePath = localPath,
+                .mimeType = mime.name(),
+            });
+            continue;
+        }
+        images.push({
+            .data = file.readAll(),
+            .format = format.toString(),
+            .filePath = localPath,
+            .mimeType = u"image/" % format,
+        });
+    }
+
+    return images;
+}
+
+ExpectedStr<std::queue<ImageInput>> getImagesDirectly(const QMimeData *source)
+{
+    std::queue<ImageInput> images;
+
+    for (const auto &format : SUPPORTED_FORMATS)
+    {
+        if (source->hasFormat(format.mime.toString()))
+        {
+            images.push({
+                .data = source->data(format.mime.toString()),
+                .format = format.format.toString(),
+                .mimeType = format.mime.toString(),
+            });
+            return images;
+        }
+    }
+
+    if (source->hasImage())
+    {
+        images.push({
+            .image = qvariant_cast<QImage>(source->imageData()),
+        });
+    }
+
+    if (images.empty())
+    {
+        return makeUnexpected("No image found in clipboard.");
+    }
+
+    return images;
+}
 
 std::optional<QByteArray> convertToPng(const QImage &image)
 {
@@ -46,10 +184,74 @@ std::optional<QByteArray> convertToPng(const QImage &image)
     return std::nullopt;
 }
 
+/// Process the input images and make them ready for upload
+ExpectedStr<std::queue<RawImageData>> processImages(
+    std::queue<ImageInput> inputImages)
+{
+    std::queue<RawImageData> images;
+
+    while (!inputImages.empty())
+    {
+        auto input = std::move(inputImages.front());
+        inputImages.pop();
+
+        if (!input.mimeType.isEmpty())
+        {
+            images.push({
+                .data = std::move(input.data),
+                .format = std::move(input.format),
+                .filePath = std::move(input.filePath),
+                .mimeType = std::move(input.mimeType),
+            });
+            continue;
+        }
+
+        if (input.image.isNull())
+        {
+            input.image = QImage::fromData(input.data);
+        }
+        if (input.image.isNull())
+        {
+            return makeUnexpected(
+                input.filePath.isEmpty()
+                    ? "Clipboard reported an image, but it couldn't be loaded."
+                    : "Couldn't load image :(");
+        }
+
+        auto imageData = convertToPng(input.image);
+        if (!imageData)
+        {
+            if (!input.filePath.isEmpty())
+            {
+                return makeUnexpected(
+                    QString("Cannot upload file: %1. Couldn't convert image "
+                            "to png.")
+                        .arg(input.filePath));
+            }
+            return makeUnexpected(
+                "Cannot upload file, failed to convert to png.");
+        }
+        images.push({
+            .data = *imageData,
+            .format = "png",
+            .filePath = std::move(input.filePath),
+            .mimeType = "image/png",
+        });
+    }
+
+    if (images.empty())
+    {
+        return makeUnexpected("no valid images to upload");
+    }
+
+    return images;
+}
+
 }  // namespace
 
-namespace chatterino::imageuploader::detail {
+namespace imageuploader::detail {
 
+// extracting link to either image or its deletion from response body
 QString getJSONValue(QJsonValue responseJson, QStringView jsonPattern)
 {
     for (auto key : jsonPattern.tokenize(u'.'))
@@ -69,6 +271,7 @@ QString getJSONValue(QJsonValue responseJson, QStringView jsonPattern)
         }
         else
         {
+            // we reached a scalar value, no need to continue
             break;
         }
     }
@@ -91,12 +294,11 @@ QString getLinkFromResponse(const NetworkResult &response, QString pattern)
     return pattern;
 }
 
-}  // namespace chatterino::imageuploader::detail
-
-namespace chatterino {
+}  // namespace imageuploader::detail
 
 using namespace imageuploader::detail;
 
+// logging information on successful uploads to a json file
 void ImageUploader::logToFile(const QString &originalFilePath,
                               const QString &imageLink,
                               const QString &deletionLink, ChannelPtr channel)
@@ -107,6 +309,7 @@ void ImageUploader::logToFile(const QString &originalFilePath,
                          : getSettings()->logPath),
                     "ImageUploader.json");
 
+    //reading existing logs
     QFile logReadFile(logFileName);
     bool isLogFileOkay =
         logReadFile.open(QIODevice::ReadWrite | QIODevice::Text);
@@ -123,6 +326,7 @@ void ImageUploader::logToFile(const QString &originalFilePath,
     }
     logReadFile.close();
 
+    //writing new data to logs
     QJsonObject newLogEntry;
     newLogEntry["channelName"] = channel->getName();
     newLogEntry["deletionLink"] =
@@ -132,7 +336,11 @@ void ImageUploader::logToFile(const QString &originalFilePath,
                                    ? QJsonValue(QJsonValue::Null)
                                    : originalFilePath;
     newLogEntry["timestamp"] = QDateTime::currentSecsSinceEpoch();
-
+    // channel name
+    // deletion link (can be empty)
+    // image link
+    // local path to an image (can be empty)
+    // timestamp
     QSaveFile logSaveFile(logFileName);
     if (!logSaveFile.open(QIODevice::WriteOnly | QIODevice::Text))
     {
@@ -195,6 +403,7 @@ void ImageUploader::handleFailedUpload(const NetworkResult &result,
         QString("An error happened while uploading your image: %1")
             .arg(result.formatError());
 
+    // Try to read more information from the result body
     auto obj = result.parseJson();
     if (!obj.isEmpty())
     {
@@ -215,7 +424,7 @@ void ImageUploader::handleFailedUpload(const NetworkResult &result,
     }
 
     channel->addSystemMessage(errorMessage);
-
+    // NOTE: We abort any future uploads on failure. Should this be handled differently?
     while (!this->uploadQueue_.empty())
     {
         this->uploadQueue_.pop();
@@ -230,6 +439,8 @@ void ImageUploader::handleSuccessfulUpload(const NetworkResult &result,
 {
     if (textEdit == nullptr)
     {
+        // Split was destroyed abort further uploads
+
         while (!this->uploadQueue_.empty())
         {
             this->uploadQueue_.pop();
@@ -249,6 +460,8 @@ void ImageUploader::handleSuccessfulUpload(const NetworkResult &result,
     qCDebug(chatterinoImageuploader) << link << deletionLink;
     textEdit->insertPlainText(link + " ");
 
+    // 2 seconds for the timer that's there not to spam the remote server
+    // and 1 second of actual uploading.
     auto timeToUpload = this->uploadQueue_.size() * (UPLOAD_DELAY / 1000 + 1);
     MessageBuilder builder(imageUploaderResultMessage, link, deletionLink,
                            this->uploadQueue_.size(), timeToUpload);
@@ -269,127 +482,26 @@ void ImageUploader::handleSuccessfulUpload(const NetworkResult &result,
     this->logToFile(originalFilePath, link, deletionLink, channel);
 }
 
-std::pair<std::queue<RawImageData>, QString> ImageUploader::getImages(
-    const QMimeData *source) const
+ExpectedStr<std::queue<RawImageData>> ImageUploader::getImages(
+    const QMimeData *source)
 {
     BenchmarkGuard benchmarkGuard("ImageUploader::getImages");
 
-    auto tryUploadFromUrls =
-        [&]() -> std::pair<std::queue<RawImageData>, QString> {
-        if (!source->hasUrls())
-        {
-            return {{}, {}};
-        }
-
-        std::queue<RawImageData> images;
-
-        auto mimeDb = QMimeDatabase();
-
-        for (const QUrl &path : source->urls())
-        {
-            QString localPath = path.toLocalFile();
-            QMimeType mime = mimeDb.mimeTypeForUrl(path);
-            if (mime.name().startsWith("image") && !mime.inherits("image/gif"))
-            {
-                QImage img = QImage(localPath);
-                if (img.isNull())
-                {
-                    return {{}, "Couldn't load image :("};
-                }
-
-                auto imageData = convertToPng(img);
-                if (!imageData)
-                {
-                    return {
-                        {},
-                        QString("Cannot upload file: %1. Couldn't convert "
-                                "image to png.")
-                            .arg(localPath),
-                    };
-                }
-                images.push({*imageData, "png", localPath, "image/png"});
-            }
-            else if (mime.inherits("image/gif"))
-            {
-                QFile file(localPath);
-                bool isOkay = file.open(QIODevice::ReadOnly);
-                if (!isOkay)
-                {
-                    return {{}, "Failed to open file :("};
-                }
-
-                images.push({file.readAll(), "gif", localPath, "image/gif"});
-                file.close();
-            }
-            else
-            {
-                QFile file(localPath);
-                bool isOkay = file.open(QIODevice::ReadOnly);
-                if (!isOkay)
-                {
-                    return {{}, "Failed to open file :("};
-                }
-                // file.readAll() => might be a bit big but it /should/ work
-                images.push({file.readAll(), mime.preferredSuffix(), localPath,
-                             mime.name()});
-                file.close();
-            }
-        }
-
-        return {images, {}};
-    };
-
-    auto tryUploadDirectly =
-        [&]() -> std::pair<std::queue<RawImageData>, QString> {
-        std::queue<RawImageData> images;
-
-        if (source->hasFormat("image/png"))
-        {
-            images.push({source->data("image/png"), "png", "", "image/png"});
-            return {images, {}};
-        }
-
-        if (source->hasFormat("image/jpeg"))
-        {
-            images.push({source->data("image/jpeg"), "jpeg", "", "image/jpeg"});
-            return {images, {}};
-        }
-
-        if (source->hasFormat("image/gif"))
-        {
-            images.push({source->data("image/gif"), "gif", "", "image/gif"});
-            return {images, {}};
-        }
-
-        auto image = qvariant_cast<QImage>(source->imageData());
-        auto imageData = convertToPng(image);
-        if (imageData)
-        {
-            images.push({*imageData, "png", "", "image/png"});
-            return {images, {}};
-        }
-
-        return {{}, "Cannot upload file, failed to convert to png."};
-    };
-
-    const auto [urlImageData, urlError] = tryUploadFromUrls();
-
-    if (!urlImageData.empty())
+    auto urlImages = getImagesFromUrls(source);
+    if (urlImages.has_value() && !urlImages->empty())
     {
-        return {urlImageData, {}};
+        return processImages(std::move(urlImages.value()));
     }
 
-    const auto [directImageData, directError] = tryUploadDirectly();
-    if (!directImageData.empty())
+    auto directImages = getImagesDirectly(source);
+    if (directImages.has_value() && !directImages->empty())
     {
-        return {directImageData, {}};
+        return processImages(std::move(directImages.value()));
     }
 
-    return {
-        {},
-
-        urlError + directError,
-    };
+    return makeUnexpected("no valid files to upload: " %
+                          urlImages.error_or("") % " - " %
+                          directImages.error_or(""));
 }
 
 void ImageUploader::upload(std::queue<RawImageData> images, ChannelPtr channel,

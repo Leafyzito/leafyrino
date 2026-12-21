@@ -10,11 +10,16 @@
 #include "Test.hpp"
 #include "util/ImageUploader.hpp"
 
+#include <QFile>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonValue>
+#include <QMimeData>
 #include <QString>
+#include <QTemporaryDir>
+#include <QUrl>
 
 #include <utility>
 #include <vector>
@@ -361,6 +366,52 @@ TEST_P(ExportTest, Run)
 INSTANTIATE_TEST_SUITE_P(
     ImageUploader, ExportTest,
     testing::ValuesIn(testlib::Snapshot::discover("ImageUploader/Export")));
+
+// any file can be uploaded, not only images
+TEST(ImageUploader, GetImagesFromFiles)
+{
+    QTemporaryDir dir;
+    ASSERT_TRUE(dir.isValid());
+
+    QImage image(2, 2, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    const auto png = dir.filePath("a.png");
+    const auto bmp = dir.filePath("b.bmp");
+    const auto txt = dir.filePath("c.txt");
+    ASSERT_TRUE(image.save(png));
+    ASSERT_TRUE(image.save(bmp));
+    QFile file(txt);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("forsen");
+    file.close();
+
+    QMimeData source;
+    source.setUrls({
+        QUrl::fromLocalFile(png),
+        QUrl::fromLocalFile(bmp),
+        QUrl::fromLocalFile(txt),
+    });
+    auto images = ImageUploader::getImages(&source);
+    ASSERT_TRUE(images.has_value()) << images.error();
+    ASSERT_EQ(images->size(), 3);
+
+    ASSERT_EQ(images->front().format, "png");
+    ASSERT_EQ(images->front().mimeType, "image/png");
+    ASSERT_EQ(images->front().filePath, png);
+    images->pop();
+
+    // unsupported images are converted
+    ASSERT_EQ(images->front().format, "png");
+    ASSERT_EQ(images->front().mimeType, "image/png");
+    ASSERT_EQ(images->front().filePath, bmp);
+    ASSERT_TRUE(images->front().data.startsWith("\x89PNG"));
+    images->pop();
+
+    ASSERT_EQ(images->front().format, "txt");
+    ASSERT_EQ(images->front().mimeType, "text/plain");
+    ASSERT_EQ(images->front().filePath, txt);
+    ASSERT_EQ(images->front().data, "forsen");
+}
 
 // verify that all snapshots are included
 TEST(ImageUploader, ImportExportIntegrity)

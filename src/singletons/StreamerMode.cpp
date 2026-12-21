@@ -167,7 +167,7 @@ bool isBroadcasterSoftwareActive()
     }
 
 #else
-#    warning Unsupported OS: Broadcasting software can\'t be detected
+#    warning Unsupported OS: Broadcasting software cannot be detected
 #endif
     return false;
 }

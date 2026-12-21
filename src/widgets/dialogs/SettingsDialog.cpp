@@ -425,12 +425,11 @@ void SettingsDialog::showDialog(QWidget *parent,
 
 void SettingsDialog::refresh()
 {
-    // Update tabs that have already been opened. Calling page() here would
-    // construct every settings page on repeated opens, which is rough during
-    // startup and defeats the lazy loading above.
+    // Refreshes any tab that has already been initialized
     for (auto *tab : this->tabs_)
     {
-        if (auto *page = tab->createdPage())
+        auto *page = tab->getPage();
+        if (page != nullptr)
         {
             page->onShow();
         }

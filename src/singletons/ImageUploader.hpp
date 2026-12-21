@@ -4,6 +4,9 @@
 
 #pragma once
 
+#include "util/Expected.hpp"
+
+#include <QByteArray>
 #include <QMimeData>
 #include <QMutex>
 #include <QString>
@@ -23,8 +26,23 @@ using ChannelPtr = std::shared_ptr<Channel>;
 
 namespace chatterino::imageuploader::detail {
 
+/// Traverses the JSON value with a pattern where each key is separated by dots.
+///
+/// If the pattern doesn't match, an empty string is returned.
+///
+/// **Example**:
+///
+/// - JSON: `{"foo": {"bar": [1, "baz"]}}`
+/// - pattern: `foo.bar.1`
+/// - return value: `"baz"`
 QString getJSONValue(QJsonValue responseJson, QStringView jsonPattern);
 
+/// Interpolates `pattern` with the JSON response.
+/// **Example**:
+///
+/// - response: `{"foo": {"bar": [1, "baz", "qox"]}}`
+/// - pattern: `https://example.com/{foo.bar.1}.{foo.bar.2}`
+/// - return value: `"https://example.com/baz.qox"`
 QString getLinkFromResponse(const NetworkResult &response, QString pattern);
 
 }  // namespace chatterino::imageuploader::detail
@@ -41,9 +59,15 @@ struct RawImageData {
 class ImageUploader final
 {
 public:
-    std::pair<std::queue<RawImageData>, QString> getImages(
-        const QMimeData *source) const;
+    /**
+     * Tries to get the image(s) from the given QMimeData
+     *
+     * Returns an error if no images were found or an image couldn't be processed
+     */
+    static ExpectedStr<std::queue<RawImageData>> getImages(
+        const QMimeData *source);
 
+    /// Uploads the given images to the user's configured image uploader service
     void upload(std::queue<RawImageData> images, ChannelPtr channel,
                 QPointer<ResizingTextEdit> outputTextEdit);
 
@@ -51,6 +75,7 @@ private:
     void sendImageUploadRequest(RawImageData imageData, ChannelPtr channel,
                                 QPointer<ResizingTextEdit> textEdit);
 
+    // This is called from the onSuccess handler of the NetworkRequest in sendImageUploadRequest
     void handleSuccessfulUpload(const NetworkResult &result,
                                 QString originalFilePath, ChannelPtr channel,
                                 QPointer<ResizingTextEdit> textEdit);
@@ -59,6 +84,7 @@ private:
     void logToFile(const QString &originalFilePath, const QString &imageLink,
                    const QString &deletionLink, ChannelPtr channel);
 
+    // These variables are only used from the main thread.
     QMutex uploadMutex_;
     std::queue<RawImageData> uploadQueue_;
 };

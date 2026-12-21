@@ -807,7 +807,7 @@ MessagePtr makeUsercardModLogMessage(const GqlUsercardMessage &message,
     }
 
     auto color = QColor(message.senderColor);
-    const auto userColor = color.isValid() ? MessageColor(color)
+    const auto userColor = color.isValid() ? MessageColor::username(color)
                                            : MessageColor(MessageColor::Text);
 
     MessageBuilder builder;
