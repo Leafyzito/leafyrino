@@ -62,10 +62,14 @@ public:
     void reload();
 
     State state() const;
+    /// Playing or about to play
+    bool isRunning() const;
     const QString &errorMessage() const;
     bool isAd() const;
 
     const PlayerOptions &options() const;
+    /// Muted or at 0 volume
+    bool isSilent() const;
     void setVolume(int volume);
     void setMuted(bool muted);
     /// @param quality Name of an HlsVariant or empty for automatic

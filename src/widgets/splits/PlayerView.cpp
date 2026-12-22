@@ -204,15 +204,12 @@ public:
     void updateState()
     {
         const auto &player = this->view_->player();
-        const auto state = player.state();
-        const bool running = state == State::Playing ||
-                             state == State::Loading ||
-                             state == State::Buffering;
+        const bool running = player.isRunning();
         updateButton(this->playButton_, running ? u"pause"_s : u"play"_s,
                      running ? u"Pause"_s : u"Play"_s);
 
         const auto &options = player.options();
-        const bool silent = options.muted || options.volume == 0;
+        const bool silent = player.isSilent();
         updateButton(this->muteButton_, silent ? u"muted"_s : u"volume"_s,
                      silent ? u"Unmute"_s : u"Mute"_s);
         this->volumeBar_->setToolTip(u"Volume: %1%"_s.arg(options.volume));
@@ -399,9 +396,7 @@ void PlayerView::toggleFullscreen()
 
 void PlayerView::addMenuItems(QMenu *menu)
 {
-    const auto state = this->player_->state();
-    const bool running = state == State::Playing || state == State::Loading ||
-                         state == State::Buffering;
+    const bool running = this->player_->isRunning();
     menu->addAction(running ? u"Pause"_s : u"Play"_s, this->player_.get(),
                     &StreamPlayer::togglePaused);
 

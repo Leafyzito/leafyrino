@@ -10,6 +10,7 @@
 #include "common/WindowDescriptors.hpp"
 #include "debug/AssertInGuiThread.hpp"
 #include "player/PlayerChannel.hpp"
+#include "player/StreamPlayer.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "singletons/Fonts.hpp"
 #include "singletons/Theme.hpp"
@@ -330,6 +331,10 @@ void SplitContainer::addSplit(Split *split)
 
     conns.managedConnect(split->getChannelView().liveStatusChanged, [this]() {
         this->refreshTabLiveStatus();
+    });
+
+    conns.managedConnect(split->playerChanged, [this] {
+        this->refreshTabSound();
     });
 
     conns.managedConnect(split->focused, [this, split] {
@@ -892,6 +897,32 @@ void SplitContainer::refreshTab()
 {
     this->refreshTabTitle();
     this->refreshTabLiveStatus();
+    this->refreshTabSound();
+}
+
+void SplitContainer::toggleMuted()
+{
+    std::vector<StreamPlayer *> players;
+    for (auto *split : this->splits_)
+    {
+        if (auto *view = split->getPlayerView();
+            view != nullptr && view->player().isRunning())
+        {
+            players.push_back(&view->player());
+        }
+    }
+
+    const bool mute = std::ranges::any_of(players, [](const auto *player) {
+        return !player->isSilent();
+    });
+    for (auto *player : players)
+    {
+        player->setMuted(mute);
+        if (!mute && player->options().volume == 0)
+        {
+            player->setVolume(PlayerOptions{}.volume);
+        }
+    }
 }
 
 std::vector<Split *> SplitContainer::getSplits() const
@@ -1166,6 +1197,31 @@ void SplitContainer::refreshTabLiveStatus()
             notebook->refresh();
         }
     }
+}
+
+void SplitContainer::refreshTabSound()
+{
+    if (this->tab_ == nullptr)
+    {
+        return;
+    }
+
+    auto sound = NotebookTab::Sound::None;
+    for (const auto *split : this->splits_)
+    {
+        const auto *view = split->getPlayerView();
+        if (view == nullptr || !view->player().isRunning())
+        {
+            continue;
+        }
+        if (!view->player().isSilent())
+        {
+            sound = NotebookTab::Sound::Playing;
+            break;
+        }
+        sound = NotebookTab::Sound::Muted;
+    }
+    this->tab_->setSound(sound);
 }
 
 //

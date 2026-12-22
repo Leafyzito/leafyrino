@@ -69,6 +69,8 @@ public:
     pajlada::Signals::NoArgSignal channelChanged;
     pajlada::Signals::NoArgSignal focused;
     pajlada::Signals::NoArgSignal focusLost;
+    /// The player was added, removed, started, stopped or muted
+    pajlada::Signals::NoArgSignal playerChanged;
 
     ChannelView &getChannelView();
     SplitInput &getInput();

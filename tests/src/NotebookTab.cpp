@@ -152,6 +152,24 @@ TEST_F(NotebookTabFixture, DontDowngradeHighlightState)
     EXPECT_EQ(this->tab.highlightState(), HighlightState::Highlighted);
 }
 
+/// The sound icon makes room for itself and gives it back
+TEST_F(NotebookTabFixture, SoundIconWidth)
+{
+    EXPECT_CALL(this->tab, update).Times(::testing::AnyNumber());
+    this->tab.refreshSize();
+    const auto width = this->tab.minimumTabWidth();
+
+    this->tab.setSound(NotebookTab::Sound::Playing);
+    const auto withIcon = this->tab.minimumTabWidth();
+    EXPECT_GT(withIcon, width);
+
+    this->tab.setSound(NotebookTab::Sound::Muted);
+    EXPECT_EQ(this->tab.minimumTabWidth(), withIcon);
+
+    this->tab.setSound(NotebookTab::Sound::None);
+    EXPECT_EQ(this->tab.minimumTabWidth(), width);
+}
+
 TEST_F(NotebookWheelFixture, ScrollOnTab)
 {
     scroll(this->firstTab, this->firstTab->rect().center(), -120);

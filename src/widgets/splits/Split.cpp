@@ -935,6 +935,12 @@ Split::~Split()
     this->roomModeChangedConnection_.disconnect();
     this->channelIDChangedConnection_.disconnect();
     this->indirectChannelChangedConnection_.disconnect();
+    if (this->playerView_ != nullptr)
+    {
+        // the player is deleted after our signals, it shouldn't use them
+        QObject::disconnect(&this->playerView_->player(), nullptr, this,
+                            nullptr);
+    }
 }
 
 void Split::scheduleDeferredTwitchRefresh(bool interactive)
@@ -2311,6 +2317,7 @@ void Split::updatePlayer()
 
     if (!channel)
     {
+        this->playerChanged.invoke();
         return;
     }
 
@@ -2338,6 +2345,11 @@ void Split::updatePlayer()
                              this->playerView_->player().options().volume;
                          // Queue up save because: Player options changed
                          getApp()->getWindows()->queueSave();
+                         this->playerChanged.invoke();
+                     });
+    QObject::connect(&this->playerView_->player(), &StreamPlayer::changed, this,
+                     [this] {
+                         this->playerChanged.invoke();
                      });
 
     this->view_->hide();
@@ -2348,6 +2360,7 @@ void Split::updatePlayer()
     {
         this->setFocus();
     }
+    this->playerChanged.invoke();
 }
 
 PlayerView *Split::getPlayerView() const

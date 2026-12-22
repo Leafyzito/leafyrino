@@ -15,6 +15,7 @@
 #include <QMenu>
 #include <QPropertyAnimation>
 
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
 
@@ -29,6 +30,13 @@ class NotebookTab : public Button
     Q_OBJECT
 
 public:
+    /// Shown in front of the title while a player in the tab makes sound
+    enum class Sound : std::uint8_t {
+        None,
+        Playing,
+        Muted,
+    };
+
     explicit NotebookTab(Notebook *notebook);
 
     void refreshAndCommitSize(bool notify);
@@ -80,6 +88,8 @@ public:
      **/
     bool isLive() const;
 
+    void setSound(Sound sound);
+
     /**
      * @brief Sets the highlight state of this tab clearing highlight sources
      *
@@ -109,6 +119,7 @@ public:
     void growWidth(int width);
 
 protected:
+    bool event(QEvent *event) override;
     void themeChangedEvent() override;
 
     void paintEvent(QPaintEvent *) override;
@@ -142,6 +153,11 @@ private:
     bool hasXButton() const;
     bool shouldDrawXButton() const;
     QRect getXRect() const;
+    /// Where the title goes, with the sound icon in front of it
+    QRect getContentRect() const;
+    /// Empty if there's no sound icon
+    QRect getSoundRect() const;
+    void paintSoundIcon(QPainter &painter, QRect rect, QColor color);
     void titleUpdated();
     void tabColorUpdated();
 
@@ -181,6 +197,8 @@ private:
     bool mouseDown_{};
     bool mouseOverX_{};
     bool mouseDownX_{};
+    bool mouseOverSound_{};
+    bool mouseDownSound_{};
     bool isInLastRow_{};
     NotebookTabLocation tabLocation_ = NotebookTabLocation::Top;
 
@@ -193,6 +211,8 @@ private:
 
     bool isLive_{};
     bool isRerun_{};
+
+    Sound sound_ = Sound::None;
 
     int growWidth_ = 0;
     QSize computedMinimumSize;

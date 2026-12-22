@@ -173,6 +173,8 @@ public:
     std::vector<Split *> getSplits() const;
 
     void refreshTab();
+    /// Mutes the players in this tab or unmutes them if they're all silent
+    void toggleMuted();
 
     NotebookTab *getTab() const;
     Node *getBaseNode();
@@ -216,6 +218,7 @@ private:
 
     void refreshTabTitle();
     void refreshTabLiveStatus();
+    void refreshTabSound();
 
     std::vector<DropRect> dropRects_;
     DropOverlay overlay_;

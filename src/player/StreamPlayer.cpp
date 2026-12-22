@@ -136,6 +136,12 @@ StreamPlayer::State StreamPlayer::state() const
     return this->state_;
 }
 
+bool StreamPlayer::isRunning() const
+{
+    return this->state_ == State::Playing || this->state_ == State::Loading ||
+           this->state_ == State::Buffering;
+}
+
 const QString &StreamPlayer::errorMessage() const
 {
     return this->errorMessage_;
@@ -149,6 +155,11 @@ bool StreamPlayer::isAd() const
 const PlayerOptions &StreamPlayer::options() const
 {
     return this->options_;
+}
+
+bool StreamPlayer::isSilent() const
+{
+    return this->options_.muted || this->options_.volume == 0;
 }
 
 void StreamPlayer::setVolume(int volume)
