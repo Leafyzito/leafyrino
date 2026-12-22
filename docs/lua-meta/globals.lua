@@ -57,6 +57,7 @@ c2.ChannelType = {
     YouTube = {}, ---@type c2.ChannelType.YouTube
     Misc = {}, ---@type c2.ChannelType.Misc
     Multi = {}, ---@type c2.ChannelType.Multi
+    Player = {}, ---@type c2.ChannelType.Player
 }
 
 -- End src/common/Channel.hpp

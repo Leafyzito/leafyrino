@@ -7,6 +7,7 @@
 #include "Application.hpp"
 #include "common/QLogging.hpp"
 #include "controllers/hotkeys/HotkeyController.hpp"
+#include "player/PlayerChannel.hpp"
 #include "providers/kick/KickChatServer.hpp"
 #include "providers/twitch/TwitchChannel.hpp"
 #include "providers/twitch/TwitchIrcServer.hpp"
@@ -449,6 +450,33 @@ SelectChannelDialog::SelectChannelDialog(QWidget *parent)
 
         ui.notebook->addPage(ui.multiPage, "Multi");
     }
+    // Player
+    if (HAVE_STREAM_PLAYER)
+    {
+        ui.playerPage = new QWidget;
+        auto *layout = new QVBoxLayout(ui.playerPage);
+
+        auto *playerLabel = new QLabel(
+            "Watch a stream in this split. To watch a stream next to its chat, "
+            "select <b>Watch stream in a split</b> in the menu of the chat.");
+        playerLabel->setWordWrap(true);
+        layout->addWidget(playerLabel);
+
+        ui.playerPlatform = new QComboBox;
+        ui.playerPlatform->addItem(
+            "Twitch", QVariant::fromValue(PlayerChannel::Platform::Twitch));
+        ui.playerPlatform->addItem(
+            "Kick", QVariant::fromValue(PlayerChannel::Platform::Kick));
+        layout->addWidget(ui.playerPlatform);
+
+        ui.playerName = new QLineEdit;
+        ui.playerName->setPlaceholderText("Username");
+        layout->addWidget(ui.playerName);
+
+        layout->addStretch(1);
+
+        ui.notebook->addPage(ui.playerPage, "Player");
+    }
 
     auto *buttonBox =
         new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel);
@@ -576,6 +604,21 @@ void SelectChannelDialog::setSelectedChannel(
             this->ui_.notebook->select(this->ui_.multiPage);
         }
         break;
+        case Channel::Type::Player: {
+            this->ui_.channelAnonymous->setChecked(false);
+            const auto *pc = dynamic_cast<const PlayerChannel *>(channel.get());
+            if (pc && this->ui_.playerPage)
+            {
+                this->ui_.notebook->select(this->ui_.playerPage);
+                this->ui_.playerPlatform->setCurrentIndex(
+                    this->ui_.playerPlatform->findData(
+                        QVariant::fromValue(pc->platform())));
+                this->ui_.playerName->setText(channel->getDisplayName());
+                this->ui_.playerName->selectAll();
+                this->ui_.playerName->setFocus();
+            }
+        }
+        break;
         default: {
             this->ui_.channelAnonymous->setChecked(false);
             this->ui_.channel->setChecked(true);
@@ -630,6 +673,19 @@ IndirectChannel SelectChannelDialog::getSelectedChannel() const
             this->ui_.multiCombinedViewerCount->isChecked());
         ptr->setActiveChannelIndex(this->mcChannelIndex);
         return {std::move(ptr)};
+    }
+
+    if (this->ui_.playerPage != nullptr &&
+        this->ui_.notebook->getSelectedPage() == this->ui_.playerPage)
+    {
+        const auto name = this->ui_.playerName->text().trimmed();
+        if (name.isEmpty())
+        {
+            return Channel::getEmpty();
+        }
+        return {std::make_shared<PlayerChannel>(
+            name, this->ui_.playerPlatform->currentData()
+                      .value<PlayerChannel::Platform>())};
     }
 
     if (this->ui_.channel->isChecked())

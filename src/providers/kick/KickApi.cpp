@@ -257,6 +257,15 @@ KickPrivateChannelInfoSmall::KickPrivateChannelInfoSmall(BoostJsonObject obj)
 {
 }
 
+KickPrivateLivestream::KickPrivateLivestream(BoostJsonObject obj)
+{
+    auto url = obj["data"]["playback_url"];
+    if (url.isString())
+    {
+        this->playbackUrl = url.toQString();
+    }
+}
+
 KickPrivateUserInChannelInfo::KickPrivateUserInChannelInfo(BoostJsonObject obj)
     : userID(obj["id"].toUint64())
 
@@ -355,6 +364,13 @@ void KickApi::privateChannelInfoSmall(const QString &slug,
 {
     autoSlugify<KickPrivateChannelInfoSmall>(
         u"https://kick.com/api/v2/channels"_s, std::move(cb), slug, "info");
+}
+
+void KickApi::privateLivestream(const QString &username,
+                                Callback<KickPrivateLivestream> cb)
+{
+    autoSlugify<KickPrivateLivestream>(u"https://kick.com/api/v2/channels"_s,
+                                       std::move(cb), username, "livestream");
 }
 
 void KickApi::privateUserInChannelInfo(

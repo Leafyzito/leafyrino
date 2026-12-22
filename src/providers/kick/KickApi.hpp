@@ -60,6 +60,13 @@ struct KickPrivateChannelInfoSmall {
     KickPrivateUserInfo user;
 };
 
+struct KickPrivateLivestream {
+    KickPrivateLivestream(BoostJsonObject obj);
+
+    /// Playlist with the qualities, empty if the channel is offline
+    QString playbackUrl;
+};
+
 struct KickPrivateUserInChannelInfo {
     KickPrivateUserInChannelInfo(BoostJsonObject obj);
 
@@ -124,6 +131,9 @@ public:
 
     static void privateChannelInfoSmall(
         const QString &slug, Callback<KickPrivateChannelInfoSmall> cb);
+
+    static void privateLivestream(const QString &username,
+                                  Callback<KickPrivateLivestream> cb);
 
     static void privateUserInChannelInfo(
         const QString &userUsername, const QString &channelUsername,

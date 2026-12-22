@@ -973,6 +973,7 @@ TEST_F(PluginTest, ChannelType)
                          "Misc,"
                          "Multi,"
                          "None,"
+                         "Player,"
                          "Twitch,"
                          "TwitchAutomod,"
                          "TwitchEnd,"

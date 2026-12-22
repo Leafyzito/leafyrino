@@ -279,6 +279,12 @@ struct GqlChannelPointEmoteModifier {
     QString title;
 };
 
+/// Signed permission to watch a stream
+struct GqlPlaybackAccessToken {
+    QString value;
+    QString signature;
+};
+
 struct GqlChannelPointRedeemResult {
     qint64 balance = -1;
     QString emoteId;
@@ -619,6 +625,11 @@ void startAd(const QString &channelId, int lengthSeconds,
              GqlStartAdTrigger trigger, const QString &oauthToken,
              std::function<void(GqlStartAdResult)> successCallback,
              std::function<void(const QString &)> failureCallback);
+/// The token can be empty to watch without an account
+void getPlaybackAccessToken(
+    const QString &channelLogin, const QString &oauthToken,
+    std::function<void(std::optional<GqlPlaybackAccessToken>)> successCallback,
+    std::function<void(const QString &)> failureCallback);
 
 }  // namespace TwitchGql
 

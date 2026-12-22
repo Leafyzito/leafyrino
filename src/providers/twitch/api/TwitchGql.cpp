@@ -7872,4 +7872,60 @@ void TwitchGql::getChatRoomBanStatuses(
         .execute();
 }
 
+void TwitchGql::getPlaybackAccessToken(
+    const QString &channelLogin, const QString &oauthToken,
+    std::function<void(std::optional<GqlPlaybackAccessToken>)> successCallback,
+    std::function<void(const QString &)> failureCallback)
+{
+    static constexpr auto QUERY = R"(
+query PlaybackAccessToken($login: String!) {
+  streamPlaybackAccessToken(
+    channelName: $login
+    params: {
+      platform: "web"
+      playerBackend: "mediaplayer"
+      playerType: "site"
+    }
+  ) {
+    value
+    signature
+  }
+}
+)";
+
+    QJsonObject variables;
+    variables.insert("login", channelLogin.trimmed());
+
+    makeInlineGqlRequest(QUERY, variables, oauthToken)
+        .onSuccess(
+            [successCallback, failureCallback](const NetworkResult &result) {
+                const auto root = result.parseJsonValue();
+                const auto gqlError = extractFirstGqlErrorMessage(root);
+                if (!gqlError.isEmpty())
+                {
+                    failureCallback("Twitch API Error: " + gqlError);
+                    return;
+                }
+
+                const auto token = payloadDataObject(root)
+                                       .value("streamPlaybackAccessToken")
+                                       .toObject();
+                GqlPlaybackAccessToken parsed{
+                    .value = token.value("value").toString(),
+                    .signature = token.value("signature").toString(),
+                };
+                if (parsed.value.isEmpty() || parsed.signature.isEmpty())
+                {
+                    successCallback(std::nullopt);
+                    return;
+                }
+
+                successCallback(std::move(parsed));
+            })
+        .onError([failureCallback](const NetworkResult &result) {
+            failureCallback("Network Error: " + result.formatError());
+        })
+        .execute();
+}
+
 }  // namespace chatterino

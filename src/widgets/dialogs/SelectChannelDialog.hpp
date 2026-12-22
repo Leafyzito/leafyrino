@@ -97,6 +97,9 @@ private:
 
         QLineEdit *youtubeName;
 
+        QComboBox *playerPlatform;
+        QLineEdit *playerName;
+
         QListWidget *multiView;
         QComboBox *multiIndicatorMode;
         QCheckBox *multiTintByPlatform;
@@ -108,6 +111,7 @@ private:
         QWidget *kickPage;
         QWidget *youtubePage;
         QWidget *multiPage;
+        QWidget *playerPage;
     } ui_{};
 
     EventFilter tabFilter_;

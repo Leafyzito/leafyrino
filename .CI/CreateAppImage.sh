@@ -107,6 +107,7 @@ host_runtime_exclude_libs="libglib-2.0.so.0,libgobject-2.0.so.0,libgio-2.0.so.0,
     -no-translations \
     -bundle-non-qt-libs \
     -exclude-libs="$host_runtime_exclude_libs" \
+    -extra-plugins=multimedia \
     -unsupported-allow-new-glibc
 
 rm -rf appdir/home
