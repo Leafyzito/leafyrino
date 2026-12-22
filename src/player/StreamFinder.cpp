@@ -99,7 +99,8 @@ QUrl makeTwitchUrl(const QString &login, const QString &token,
     query.addQueryItem(u"sig"_s, encode(signature));
     query.addQueryItem(u"token"_s, encode(token));
 
-    QUrl url(u"https://usher.ttvnw.net/api/v2/channel/hls/" + login + u".m3u8");
+    QUrl url(u"https://usher.ttvnw.net/api/v2/channel/hls/"_s + login +
+             u".m3u8"_s);
     url.setQuery(query);
     return url;
 }
