@@ -24,6 +24,7 @@
 #include <QCryptographicHash>
 #include <QFile>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QPalette>
@@ -166,7 +167,12 @@ void initQt(const Args &args, Settings &settings)
 
     QApplication::setStyle(QStyleFactory::create("Fusion"));
 
-#ifndef Q_OS_MAC
+#ifdef Q_OS_LINUX
+    // Qt garbles the transparent pixels of bundled icons on Wayland, so prefer
+    // the installed icon, which is looked up by name
+    QApplication::setWindowIcon(QIcon::fromTheme(
+        QGuiApplication::desktopFileName(), QIcon(":/icon.ico")));
+#elif !defined(Q_OS_MAC)
     QApplication::setWindowIcon(QIcon(":/icon.ico"));
 #endif
 
