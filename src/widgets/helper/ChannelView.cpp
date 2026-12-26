@@ -942,6 +942,37 @@ void addLinkContextMenuItems(QMenu *menu,
     menu->addSeparator();
 }
 
+void addPinContextMenuItems(QMenu *menu, TwitchChannel *channel,
+                            const QString &messageId)
+{
+    auto pinnedMessage = channel->accessPinnedMessage();
+    if (pinnedMessage->has_value() && (*pinnedMessage)->messageId == messageId)
+    {
+        menu->addAction("&Unpin message", [channel] {
+            channel->unpinMessage();
+        });
+        return;
+    }
+
+    menu->addAction("&Pin message", [channel, messageId] {
+        channel->pinMessage(messageId, getSettings()->defaultPinDuration);
+    });
+
+    auto *pinForMenu = menu->addMenu("P&in for");
+    auto addDuration = [&](const QString &label, int durationSeconds) {
+        pinForMenu->addAction(label, [channel, messageId, durationSeconds] {
+            channel->pinMessage(messageId, durationSeconds);
+        });
+    };
+    // 0 = no time limit
+    addDuration("&Until stream ends", 0);
+    addDuration("&1 minute", 60);
+    addDuration("&5 minutes", 5 * 60);
+    addDuration("10 &minutes", 10 * 60);
+    addDuration("&20 minutes", 20 * 60);
+    addDuration("&30 minutes", 30 * 60);
+}
+
 void addHiddenContextMenuItems(QMenu *menu,
                                const MessageLayoutElement * /*hoveredElement*/,
                                const MessageLayoutPtr &layout,
@@ -4382,21 +4413,8 @@ void ChannelView::addMessageContextMenuItems(QMenu *menu,
             twitchChannel->hasModRights() &&
             !getSettings()->movePinToModerateMenu)
         {
-            auto id = layout->getMessage()->id;
-            auto pinnedMessage = twitchChannel->accessPinnedMessage();
-            if (pinnedMessage->has_value() && (*pinnedMessage)->messageId == id)
-            {
-                menu->addAction("&Unpin message", [twitchChannel] {
-                    twitchChannel->unpinMessage();
-                });
-            }
-            else
-            {
-                menu->addAction("&Pin message", [twitchChannel, id] {
-                    twitchChannel->pinMessage(
-                        id, getSettings()->defaultPinDuration);
-                });
-            }
+            addPinContextMenuItems(menu, twitchChannel,
+                                   layout->getMessage()->id);
         }
     }
 
@@ -4440,29 +4458,13 @@ void ChannelView::addMessageContextMenuItems(QMenu *menu,
         auto *moderateMenu = new QMenu(menu);
         moderateAction->setMenu(moderateMenu);
 
-        auto id = layout->getMessage()->id;
-
         if (auto *twitchChannel = dynamic_cast<TwitchChannel *>(chan.get()))
         {
             if (twitchChannel->hasModRights() &&
                 getSettings()->movePinToModerateMenu)
             {
-                auto pinnedMessage = twitchChannel->accessPinnedMessage();
-                if (pinnedMessage->has_value() &&
-                    (*pinnedMessage)->messageId == id)
-                {
-                    moderateMenu->addAction("&Unpin message", [twitchChannel] {
-                        twitchChannel->unpinMessage();
-                    });
-                }
-                else
-                {
-                    moderateMenu->addAction(
-                        "&Pin message", [twitchChannel, id] {
-                            twitchChannel->pinMessage(
-                                id, getSettings()->defaultPinDuration);
-                        });
-                }
+                addPinContextMenuItems(moderateMenu, twitchChannel,
+                                       layout->getMessage()->id);
             }
         }
 
